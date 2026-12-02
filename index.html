@@ -221,7 +221,7 @@
       </footer>
     </main>
 
-    <!-- CANVAS RENDERING WORKSPACE (PHASE 1 STANDBY VIEWPORT) -->
+    <!-- CANVAS RENDERING WORKSPACE -->
     <section id="game-screen" class="screen" aria-label="Tactical Canvas Viewport" hidden>
       <header class="hud-bar">
         <div class="hud-bar__left">
@@ -235,8 +235,10 @@
         </div>
 
         <div class="hud-bar__right">
+          <div class="hud-pill hud-pill--unit" id="hud-selected-badge">SELECTED: P1</div>
+          <button id="select-all-btn" class="btn btn--hud" type="button">SELECT ALL</button>
+          <button id="reset-level-btn" class="btn btn--hud" type="button">RESET UNITS</button>
           <div class="hud-pill hud-pill--state" id="hud-state-badge">STATE: READY</div>
-          <div class="hud-pill hud-pill--standby">PHASE 1: CANVAS STANDBY</div>
         </div>
       </header>
 
@@ -249,8 +251,8 @@
       </div>
 
       <footer class="hud-footer">
-        <span>Canvas Resolution: <strong id="hud-canvas-size">960 &times; 540</strong></span>
-        <span>Press <kbd>ESC</kbd> or click <strong>Back to Briefing</strong> to return</span>
+        <span>Canvas Resolution: <strong id="hud-canvas-size">960 &times; 540</strong> (Fixed Camera)</span>
+        <span>Click unit to select &bull; Click floor/exit to move &bull; Right-click or <kbd>Shift</kbd>+Click to move all &bull; <kbd>ESC</kbd> menu</span>
       </footer>
     </section>
   </div>

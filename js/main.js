@@ -1,14 +1,15 @@
 /**
  * js/main.js
  * Application entry point for Building Evacuation (G0990).
- * Wires Landing UI, Level Preview canvases, GameEngine state transitions, and keyboard navigation.
+ * Wires Landing UI, Level Preview canvases, GameEngine state transitions,
+ * mouse-click unit controls, and keyboard shortcuts.
  */
 (function (global) {
   "use strict";
 
   document.addEventListener("DOMContentLoaded", function () {
     const NS = global.BuildingEvac;
-    if (!NS || !NS.LevelManager || !NS.PlayerUnit || !NS.GameEngine) {
+    if (!NS || !NS.LevelManager || !NS.PlayerManager || !NS.GameEngine) {
       console.error("Building Evacuation (G0990): Core modules failed to load.");
       return;
     }
@@ -21,11 +22,14 @@
     const playBtn = document.getElementById("play-btn");
     const playBtnSector = document.getElementById("play-btn-sector");
     const backToMenuBtn = document.getElementById("back-to-menu-btn");
+    const selectAllBtn = document.getElementById("select-all-btn");
+    const resetLevelBtn = document.getElementById("reset-level-btn");
 
     const selectedLevelNameEl = document.getElementById("selected-level-name");
     const landingStateBadge = document.getElementById("landing-state-badge");
     const hudLevelTitle = document.getElementById("hud-level-title");
     const hudStateBadge = document.getElementById("hud-state-badge");
+    const hudSelectedBadge = document.getElementById("hud-selected-badge");
     const hudCanvasSize = document.getElementById("hud-canvas-size");
 
     const levelCards = Array.from(document.querySelectorAll(".level-card"));
@@ -33,13 +37,14 @@
 
     // Instantiate Core Modules
     const levelManager = new NS.LevelManager();
-    const playerUnit = new NS.PlayerUnit({ role: "COORDINATOR" });
+    const playerManager = new NS.PlayerManager();
 
     const game = new NS.GameEngine({
       canvas: gameCanvas,
       levelManager: levelManager,
-      playerUnit: playerUnit,
-      onStateChange: syncScreenWithState
+      playerManager: playerManager,
+      onStateChange: syncScreenWithState,
+      onHudUpdate: syncHudControls
     });
 
     function renderLevelPreviews() {
@@ -105,7 +110,27 @@
       }
     }
 
-    // Event Bindings
+    function syncHudControls(info) {
+      if (hudSelectedBadge) {
+        if (info.activeUnits.length === 0) {
+          hudSelectedBadge.textContent = "UNITS: ALL AT EXIT";
+        } else if (info.selectAllMode) {
+          hudSelectedBadge.textContent = `SELECTED: ALL (${info.activeUnits.length})`;
+        } else if (info.selectedUnits.length > 0) {
+          const u = info.selectedUnits[0];
+          hudSelectedBadge.textContent = `SELECTED: ${u.label} (${u.role.toUpperCase()})`;
+        } else {
+          hudSelectedBadge.textContent = "SELECTED: NONE";
+        }
+      }
+
+      if (selectAllBtn) {
+        selectAllBtn.classList.toggle("btn--active", info.selectAllMode);
+        selectAllBtn.textContent = info.selectAllMode ? "ALL SELECTED" : "SELECT ALL";
+      }
+    }
+
+    // Landing & Navigation Bindings
     levelCards.forEach((card) => {
       card.addEventListener("click", function () {
         const levelId = Number(card.getAttribute("data-level-id")) || 1;
@@ -126,15 +151,55 @@
       });
     }
 
+    if (selectAllBtn) {
+      selectAllBtn.addEventListener("click", function () {
+        game.toggleSelectAllUnits();
+      });
+    }
+
+    if (resetLevelBtn) {
+      resetLevelBtn.addEventListener("click", function () {
+        game.resetCurrentLevel();
+      });
+    }
+
+    // Canvas Mouse-Click Controls
+    if (gameCanvas) {
+      gameCanvas.addEventListener("pointerdown", function (event) {
+        const isRightClick = event.button === 2;
+        if (event.button !== 0 && !isRightClick) {
+          return;
+        }
+        game.handleCanvasPointerDown(event.clientX, event.clientY, {
+          commandAll: isRightClick || event.shiftKey
+        });
+      });
+
+      gameCanvas.addEventListener("contextmenu", function (event) {
+        event.preventDefault();
+      });
+    }
+
+    // Keyboard Shortcuts
     document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape" && game.getState() !== NS.GAME_STATES.LANDING) {
+      if (game.getState() === NS.GAME_STATES.LANDING) {
+        return;
+      }
+
+      if (event.key === "Escape") {
         game.returnToLanding();
+      } else if (event.key === "r" || event.key === "R") {
+        game.resetCurrentLevel();
+      } else if (event.key === "a" || event.key === "A") {
+        game.toggleSelectAllUnits();
+      } else if (event.key >= "1" && event.key <= "5") {
+        game.selectUnitById(`P${event.key}`);
       }
     });
 
     window.addEventListener("resize", function () {
       game.configureCanvas();
-      if (game.getState() === NS.GAME_STATES.READY) {
+      if (game.getState() !== NS.GAME_STATES.LANDING) {
         game.render();
       }
     });
@@ -144,7 +209,6 @@
     game.init();
     updateLevelSelectionUI(levelManager.getCurrentLevel());
 
-    // Expose read-only reference for debugging/verification
     global.BuildingEvac.instance = game;
   });
 })(window);

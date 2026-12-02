@@ -732,6 +732,33 @@ body {
   border: 1px solid rgba(230, 57, 70, 0.34);
 }
 
+.hud-pill--unit {
+  background: rgba(56, 189, 248, 0.12);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.btn--hud {
+  padding: 6px 11px;
+  border-radius: 4px;
+  background: var(--bg-charcoal-800);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+}
+
+.btn--hud:hover {
+  border-color: var(--safety-green);
+  color: var(--safety-green-bright);
+}
+
+.btn--active {
+  background: var(--safety-green-soft);
+  border-color: var(--safety-green);
+  color: var(--safety-green-bright);
+}
+
 .canvas-stage {
   flex: 1;
   display: flex;
@@ -758,6 +785,7 @@ body {
   height: 100%;
   border-radius: var(--radius-sm);
   background: var(--bg-charcoal-950);
+  cursor: crosshair;
 }
 
 .hud-footer {
