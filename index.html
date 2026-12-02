@@ -244,9 +244,10 @@
         </div>
       </header>
 
-      <div class="hud-subbar" aria-label="Occupant Status Roster">
+      <div class="hud-subbar" aria-label="Occupant and Hazard Status">
         <span class="hud-subbar__label">OCCUPANTS:</span>
         <div id="hud-unit-roster" class="hud-unit-roster"></div>
+        <div class="hud-pill hud-pill--hazard" id="hud-hazard-status">HAZARDS: 0 (NONE)</div>
       </div>
 
       <div class="canvas-stage">
@@ -266,6 +267,7 @@
 
   <!-- Ordered Vanilla JS Modules (No frameworks, works via file:// and http://) -->
   <script defer src="js/level.js"></script>
+  <script defer src="js/hazard.js"></script>
   <script defer src="js/player.js"></script>
   <script defer src="js/game.js"></script>
   <script defer src="js/main.js"></script>
