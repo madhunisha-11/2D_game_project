@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Building Evacuation (G0990) — 2D Emergency Evacuation Simulation" />
+  <title>BUILDING EVACUATION | G0990</title>
+  <link rel="icon" type="image/svg+xml" href="assets/emblem.svg" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Subtle HUD Grid Backdrop -->
+    <div class="hud-backdrop" aria-hidden="true"></div>
+
+    <!-- LANDING SCREEN -->
+    <main id="landing-screen" class="screen screen--active" aria-label="Mission Briefing and Launch Screen">
+      <!-- Top Command Header -->
+      <header class="command-bar">
+        <div class="command-bar__brand">
+          <img src="assets/emblem.svg" alt="Emergency Response Emblem" class="command-bar__logo" width="38" height="38" />
+          <div class="command-bar__meta">
+            <span class="badge badge--id">GAME ID: G0990</span>
+            <span class="badge badge--genre">EMERGENCY RESPONSE</span>
+            <span class="badge badge--difficulty">DIFFICULTY: EASY</span>
+          </div>
+        </div>
+        <div class="command-bar__status" role="status" aria-live="polite">
+          <span class="status-dot status-dot--green" aria-hidden="true"></span>
+          <span class="status-label">SYSTEM READY</span>
+          <span class="status-divider" aria-hidden="true">|</span>
+          <span class="status-mode" id="landing-state-badge">STATE: LANDING</span>
+        </div>
+      </header>
+
+      <!-- Hero Briefing Banner -->
+      <section class="hero-panel" aria-labelledby="game-title">
+        <div class="hero-panel__content">
+          <div class="hero-panel__eyebrow">
+            <span class="alert-tag">SINGLE-SCREEN 2D SIMULATION</span>
+            <span class="sector-tag">2 PLAYABLE SECTORS</span>
+          </div>
+          <h1 id="game-title" class="hero-panel__title">BUILDING EVACUATION</h1>
+          <p class="hero-panel__subtitle">
+            Direct building occupants safely toward green emergency exits while hazards spread across the floor plan.
+          </p>
+
+          <div class="hero-panel__actions">
+            <button id="play-btn" class="btn btn--primary" type="button">
+              <span class="btn__icon" aria-hidden="true">&#9654;</span>
+              <span class="btn__text">PLAY SECTOR</span>
+              <span class="btn__sub" id="play-btn-sector">LEVEL 1</span>
+            </button>
+            <div class="selected-readout" aria-live="polite">
+              <span class="selected-readout__label">ACTIVE SELECTION</span>
+              <strong class="selected-readout__value" id="selected-level-name">Level 1 &mdash; Sector A: Ground Lobby</strong>
+            </div>
+          </div>
+        </div>
+
+        <aside class="hero-panel__telemetry" aria-label="System Parameters">
+          <div class="telemetry-card">
+            <span class="telemetry-card__label">CORE MECHANIC</span>
+            <span class="telemetry-card__value">Building Evacuation</span>
+          </div>
+          <div class="telemetry-card">
+            <span class="telemetry-card__label">PRIMARY EXITS</span>
+            <span class="telemetry-card__value telemetry-card__value--green">Safety Green Zones</span>
+          </div>
+          <div class="telemetry-card">
+            <span class="telemetry-card__label">THREAT PROFILE</span>
+            <span class="telemetry-card__value telemetry-card__value--red">Spreading Hazards</span>
+          </div>
+          <div class="telemetry-card">
+            <span class="telemetry-card__label">VIEWPORT</span>
+            <span class="telemetry-card__value">960 &times; 540 Canvas</span>
+          </div>
+        </aside>
+      </section>
+
+      <!-- Main Lower Grid: Level Selection Preview + Instructions -->
+      <div class="briefing-grid">
+        <!-- Level Selection Preview -->
+        <section id="level-selection" class="panel" aria-labelledby="levels-heading">
+          <div class="panel__header">
+            <div>
+              <span class="panel__kicker">SECTOR DIRECTORY</span>
+              <h2 id="levels-heading" class="panel__title">Level Selection Preview</h2>
+            </div>
+            <span class="panel__tag">SELECT SECTOR</span>
+          </div>
+
+          <div class="level-cards" role="radiogroup" aria-label="Select Level">
+            <!-- Level 1 Preview Card -->
+            <button
+              type="button"
+              class="level-card level-card--selected"
+              data-level-id="1"
+              role="radio"
+              aria-checked="true"
+            >
+              <div class="level-card__top">
+                <span class="level-card__code">LEVEL 01</span>
+                <span class="level-card__pill level-card__pill--green">ACTIVE</span>
+              </div>
+              <div class="level-card__preview">
+                <canvas
+                  class="level-preview-canvas"
+                  data-preview-level="1"
+                  width="320"
+                  height="180"
+                  aria-label="Level 1 Floor Plan Blueprint Preview"
+                ></canvas>
+              </div>
+              <div class="level-card__body">
+                <h3 class="level-card__title">Sector A: Ground Lobby</h3>
+                <p class="level-card__desc">Open reception wing with dual perimeter exits and wide evacuation corridors.</p>
+                <div class="level-card__specs">
+                  <span>Exits: 2</span>
+                  <span>Difficulty: Easy</span>
+                  <span>Single-Screen</span>
+                </div>
+              </div>
+            </button>
+
+            <!-- Level 2 Preview Card -->
+            <button
+              type="button"
+              class="level-card"
+              data-level-id="2"
+              role="radio"
+              aria-checked="false"
+            >
+              <div class="level-card__top">
+                <span class="level-card__code">LEVEL 02</span>
+                <span class="level-card__pill">STANDBY</span>
+              </div>
+              <div class="level-card__preview">
+                <canvas
+                  class="level-preview-canvas"
+                  data-preview-level="2"
+                  width="320"
+                  height="180"
+                  aria-label="Level 2 Floor Plan Blueprint Preview"
+                ></canvas>
+              </div>
+              <div class="level-card__body">
+                <h3 class="level-card__title">Sector B: East Wing Offices</h3>
+                <p class="level-card__desc">Partitioned office suites linked by central hallways and north-south emergency exits.</p>
+                <div class="level-card__specs">
+                  <span>Exits: 2</span>
+                  <span>Difficulty: Easy</span>
+                  <span>Single-Screen</span>
+                </div>
+              </div>
+            </button>
+          </div>
+        </section>
+
+        <!-- Instructions Section -->
+        <section id="instructions-section" class="panel" aria-labelledby="instructions-heading">
+          <div class="panel__header">
+            <div>
+              <span class="panel__kicker">OPERATIONAL PROTOCOL</span>
+              <h2 id="instructions-heading" class="panel__title">Instructions</h2>
+            </div>
+            <span class="panel__tag panel__tag--red">BRIEFING</span>
+          </div>
+
+          <ol class="instruction-list">
+            <li class="instruction-item">
+              <span class="instruction-item__step">01</span>
+              <div class="instruction-item__content">
+                <h3>Inspect the Floor Plan</h3>
+                <p>Monitor the single-screen building layout and identify every illuminated <strong class="text-green">Safety Green EXIT</strong> zone.</p>
+              </div>
+            </li>
+            <li class="instruction-item">
+              <span class="instruction-item__step">02</span>
+              <div class="instruction-item__content">
+                <h3>Direct Occupants</h3>
+                <p>Coordinate people away from interior rooms and guide them along clear corridors toward the nearest safe exit.</p>
+              </div>
+            </li>
+            <li class="instruction-item">
+              <span class="instruction-item__step">03</span>
+              <div class="instruction-item__content">
+                <h3>Avoid Spreading Hazards</h3>
+                <p>Watch for <strong class="text-red">Emergency Red</strong> hazard zones as they expand and reroute people before paths are blocked.</p>
+              </div>
+            </li>
+            <li class="instruction-item">
+              <span class="instruction-item__step">04</span>
+              <div class="instruction-item__content">
+                <h3>Clear Both Sectors</h3>
+                <p>Select either Level 1 or Level 2 from the sector preview to inspect its layout in the tactical canvas environment.</p>
+              </div>
+            </li>
+          </ol>
+
+          <div class="legend-strip" aria-label="Tactical Color Legend">
+            <div class="legend-chip">
+              <span class="legend-swatch legend-swatch--green"></span>
+              <span>Safe Exit Zone</span>
+            </div>
+            <div class="legend-chip">
+              <span class="legend-swatch legend-swatch--red"></span>
+              <span>Emergency Alert / Hazard</span>
+            </div>
+            <div class="legend-chip">
+              <span class="legend-swatch legend-swatch--wall"></span>
+              <span>Structural Wall</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <footer class="landing-footer">
+        <span>BUILDING EVACUATION &bull; G0990</span>
+        <span>PHASE 1 FOUNDATION &bull; HTML5 CANVAS &amp; VANILLA JS</span>
+      </footer>
+    </main>
+
+    <!-- CANVAS RENDERING WORKSPACE (PHASE 1 STANDBY VIEWPORT) -->
+    <section id="game-screen" class="screen" aria-label="Tactical Canvas Viewport" hidden>
+      <header class="hud-bar">
+        <div class="hud-bar__left">
+          <button id="back-to-menu-btn" class="btn btn--ghost" type="button">
+            &larr; BACK TO BRIEFING
+          </button>
+          <div class="hud-identity">
+            <span class="badge badge--id">G0990</span>
+            <span class="hud-level-title" id="hud-level-title">LEVEL 1 &mdash; SECTOR A: GROUND LOBBY</span>
+          </div>
+        </div>
+
+        <div class="hud-bar__right">
+          <div class="hud-pill hud-pill--state" id="hud-state-badge">STATE: READY</div>
+          <div class="hud-pill hud-pill--standby">PHASE 1: CANVAS STANDBY</div>
+        </div>
+      </header>
+
+      <div class="canvas-stage">
+        <div class="canvas-frame">
+          <canvas id="game-canvas" width="960" height="540">
+            Your browser does not support HTML5 Canvas.
+          </canvas>
+        </div>
+      </div>
+
+      <footer class="hud-footer">
+        <span>Canvas Resolution: <strong id="hud-canvas-size">960 &times; 540</strong></span>
+        <span>Press <kbd>ESC</kbd> or click <strong>Back to Briefing</strong> to return</span>
+      </footer>
+    </section>
+  </div>
+
+  <!-- Ordered Vanilla JS Modules (No frameworks, works via file:// and http://) -->
+  <script defer src="js/level.js"></script>
+  <script defer src="js/player.js"></script>
+  <script defer src="js/game.js"></script>
+  <script defer src="js/main.js"></script>
+</body>
+</html>
