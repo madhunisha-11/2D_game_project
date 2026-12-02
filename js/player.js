@@ -1,17 +1,23 @@
 /**
  * js/player.js
- * Player-controlled evacuation units, sprite rendering, mouse-click movement,
- * wall/character collision detection, and exit detection for Building Evacuation (G0990).
- * Phase 2: No spreading hazards, scoring, or timer logic.
+ * Player-controlled evacuation units, A* pathfinding with line-of-sight smoothing,
+ * blocked-area prevention, wall/character collisions, and evacuation tracking
+ * for Building Evacuation (G0990) - Phase 3.
  */
 (function (global) {
   "use strict";
 
   const DEFAULT_RADIUS = 13;
-  const DEFAULT_SPEED = 175; // logical px per second
+  const DEFAULT_SPEED = 180; // logical px per second
+  const GRID_CELL_SIZE = 15; // 64 x 36 grid over 960 x 540
+  const PATH_CLEARANCE = 13.5;
 
   function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
+  }
+
+  function pointInRect(x, y, rect) {
+    return x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h;
   }
 
   function circleIntersectsRect(cx, cy, radius, rect) {
@@ -23,7 +29,7 @@
   }
 
   /**
-   * Pushes a circular unit out of an axis-aligned wall rectangle.
+   * Pushes a circular unit out of an axis-aligned obstacle rectangle.
    * Returns true if a collision occurred.
    */
   function resolveCircleRectCollision(unit, rect) {
@@ -45,7 +51,6 @@
       return true;
     }
 
-    // Center is inside rectangle: push out along shallowest axis
     const leftPen = unit.x - rect.x;
     const rightPen = rect.x + rect.w - unit.x;
     const topPen = unit.y - rect.y;
@@ -66,7 +71,6 @@
 
   /**
    * Resolves overlap between two active circular character units.
-   * Returns true if separation was applied.
    */
   function resolveUnitPairCollision(unitA, unitB) {
     const dx = unitB.x - unitA.x;
@@ -95,6 +99,312 @@
     unitB.x += nx * overlap;
     unitB.y += ny * overlap;
     return true;
+  }
+
+  function getLevelObstacles(level) {
+    const walls = Array.isArray(level.walls) ? level.walls : [];
+    const blocked = Array.isArray(level.blockedAreas) ? level.blockedAreas : [];
+    return walls.concat(blocked);
+  }
+
+  /**
+   * 2D Grid A* Pathfinder with corner-cutting prevention and line-of-sight string-pulling.
+   */
+  class Pathfinder {
+    constructor(logicalWidth, logicalHeight, cellSize) {
+      this.logicalWidth = logicalWidth || 960;
+      this.logicalHeight = logicalHeight || 540;
+      this.cellSize = cellSize || GRID_CELL_SIZE;
+      this.cols = Math.floor(this.logicalWidth / this.cellSize);
+      this.rows = Math.floor(this.logicalHeight / this.cellSize);
+    }
+
+    cellToWorld(col, row) {
+      return {
+        x: col * this.cellSize + this.cellSize / 2,
+        y: row * this.cellSize + this.cellSize / 2
+      };
+    }
+
+    worldToCell(x, y) {
+      return {
+        col: clamp(Math.floor(x / this.cellSize), 0, this.cols - 1),
+        row: clamp(Math.floor(y / this.cellSize), 0, this.rows - 1)
+      };
+    }
+
+    buildGrid(level) {
+      const obstacles = getLevelObstacles(level);
+      const exits = Array.isArray(level.exits) ? level.exits : [];
+      const b = level.bounds || { x: 40, y: 40, w: 880, h: 460 };
+      const grid = new Array(this.rows);
+
+      for (let r = 0; r < this.rows; r++) {
+        grid[r] = new Array(this.cols);
+        for (let c = 0; c < this.cols; c++) {
+          const pt = this.cellToWorld(c, r);
+          const inExit = exits.some((ex) => pointInRect(pt.x, pt.y, ex));
+          const inInterior =
+            pt.x >= b.x + 16 &&
+            pt.x <= b.x + b.w - 16 &&
+            pt.y >= b.y + 16 &&
+            pt.y <= b.y + b.h - 16;
+
+          if (!inInterior && !inExit) {
+            grid[r][c] = false;
+            continue;
+          }
+
+          let blocked = false;
+          for (let i = 0; i < obstacles.length; i++) {
+            if (circleIntersectsRect(pt.x, pt.y, PATH_CLEARANCE, obstacles[i])) {
+              blocked = true;
+              break;
+            }
+          }
+          grid[r][c] = !blocked;
+        }
+      }
+      return grid;
+    }
+
+    findNearestWalkableCell(grid, col, row, maxRadius) {
+      if (grid[row] && grid[row][col]) {
+        return { col, row };
+      }
+
+      const limit = maxRadius || 4;
+      let best = null;
+      let bestDistSq = Infinity;
+
+      for (let dr = -limit; dr <= limit; dr++) {
+        for (let dc = -limit; dc <= limit; dc++) {
+          const nc = col + dc;
+          const nr = row + dr;
+          if (nr < 0 || nr >= this.rows || nc < 0 || nc >= this.cols) {
+            continue;
+          }
+          if (grid[nr][nc]) {
+            const dSq = dc * dc + dr * dr;
+            if (dSq < bestDistSq) {
+              bestDistSq = dSq;
+              best = { col: nc, row: nr };
+            }
+          }
+        }
+      }
+      return best;
+    }
+
+    hasLineOfSight(ax, ay, bx, by, level) {
+      const obstacles = getLevelObstacles(level);
+      const dist = Math.hypot(bx - ax, by - ay);
+      if (dist <= 4) {
+        return true;
+      }
+
+      const step = 6;
+      const count = Math.ceil(dist / step);
+      for (let i = 1; i < count; i++) {
+        const t = i / count;
+        const px = ax + (bx - ax) * t;
+        const py = ay + (by - ay) * t;
+        for (let j = 0; j < obstacles.length; j++) {
+          if (circleIntersectsRect(px, py, PATH_CLEARANCE, obstacles[j])) {
+            return false;
+          }
+        }
+      }
+      return true;
+    }
+
+    smoothPath(rawPoints, level) {
+      if (rawPoints.length <= 2) {
+        return rawPoints;
+      }
+
+      const smoothed = [rawPoints[0]];
+      let anchorIdx = 0;
+
+      while (anchorIdx < rawPoints.length - 1) {
+        let furthest = anchorIdx + 1;
+        for (let i = rawPoints.length - 1; i > anchorIdx + 1; i--) {
+          if (
+            this.hasLineOfSight(
+              rawPoints[anchorIdx].x,
+              rawPoints[anchorIdx].y,
+              rawPoints[i].x,
+              rawPoints[i].y,
+              level
+            )
+          ) {
+            furthest = i;
+            break;
+          }
+        }
+        smoothed.push(rawPoints[furthest]);
+        anchorIdx = furthest;
+      }
+
+      return smoothed;
+    }
+
+    findPath(level, grid, startX, startY, goalX, goalY) {
+      const startCellRaw = this.worldToCell(startX, startY);
+      const goalCellRaw = this.worldToCell(goalX, goalY);
+
+      const startCell = this.findNearestWalkableCell(grid, startCellRaw.col, startCellRaw.row, 4);
+      const goalCell = this.findNearestWalkableCell(grid, goalCellRaw.col, goalCellRaw.row, 4);
+
+      if (!startCell || !goalCell) {
+        return null;
+      }
+
+      if (startCell.col === goalCell.col && startCell.row === goalCell.row) {
+        return [{ x: goalX, y: goalY }];
+      }
+
+      // Fast direct line-of-sight check before running A*
+      if (this.hasLineOfSight(startX, startY, goalX, goalY, level)) {
+        return [{ x: goalX, y: goalY }];
+      }
+
+      const total = this.cols * this.rows;
+      const gScore = new Float32Array(total);
+      const fScore = new Float32Array(total);
+      const cameFrom = new Int32Array(total);
+      const closed = new Uint8Array(total);
+      const inOpen = new Uint8Array(total);
+
+      gScore.fill(Infinity);
+      fScore.fill(Infinity);
+      cameFrom.fill(-1);
+
+      const key = (c, r) => r * this.cols + c;
+      const startKey = key(startCell.col, startCell.row);
+      const goalKey = key(goalCell.col, goalCell.row);
+
+      gScore[startKey] = 0;
+      fScore[startKey] = Math.hypot(goalCell.col - startCell.col, goalCell.row - startCell.row);
+
+      const openList = [startKey];
+      inOpen[startKey] = 1;
+
+      const dirs = [
+        [1, 0, 1],
+        [-1, 0, 1],
+        [0, 1, 1],
+        [0, -1, 1],
+        [1, 1, 1.4142],
+        [1, -1, 1.4142],
+        [-1, 1, 1.4142],
+        [-1, -1, 1.4142]
+      ];
+
+      let found = false;
+
+      while (openList.length > 0) {
+        // Pick lowest fScore in openList
+        let bestIdx = 0;
+        let bestF = fScore[openList[0]];
+        for (let i = 1; i < openList.length; i++) {
+          const f = fScore[openList[i]];
+          if (f < bestF) {
+            bestF = f;
+            bestIdx = i;
+          }
+        }
+
+        const current = openList[bestIdx];
+        openList.splice(bestIdx, 1);
+        inOpen[current] = 0;
+
+        if (current === goalKey) {
+          found = true;
+          break;
+        }
+
+        closed[current] = 1;
+        const cc = current % this.cols;
+        const cr = Math.floor(current / this.cols);
+
+        for (let i = 0; i < dirs.length; i++) {
+          const dc = dirs[i][0];
+          const dr = dirs[i][1];
+          const cost = dirs[i][2];
+          const nc = cc + dc;
+          const nr = cr + dr;
+
+          if (nr < 0 || nr >= this.rows || nc < 0 || nc >= this.cols) {
+            continue;
+          }
+          if (!grid[nr][nc]) {
+            continue;
+          }
+
+          // Prevent cutting corners diagonally through adjacent blocked cells
+          if (dc !== 0 && dr !== 0) {
+            if (!grid[cr][nc] || !grid[nr][cc]) {
+              continue;
+            }
+          }
+
+          const nKey = key(nc, nr);
+          if (closed[nKey]) {
+            continue;
+          }
+
+          const tentativeG = gScore[current] + cost;
+          if (tentativeG < gScore[nKey]) {
+            cameFrom[nKey] = current;
+            gScore[nKey] = tentativeG;
+            fScore[nKey] = tentativeG + Math.hypot(goalCell.col - nc, goalCell.row - nr);
+            if (!inOpen[nKey]) {
+              openList.push(nKey);
+              inOpen[nKey] = 1;
+            }
+          }
+        }
+      }
+
+      if (!found) {
+        return null;
+      }
+
+      // Reconstruct world-space points
+      const rawPoints = [];
+      let trace = goalKey;
+      while (trace !== -1 && trace !== startKey) {
+        const tc = trace % this.cols;
+        const tr = Math.floor(trace / this.cols);
+        rawPoints.push(this.cellToWorld(tc, tr));
+        trace = cameFrom[trace];
+      }
+      rawPoints.reverse();
+
+      // Anchor smoothing from the unit's actual position to the exact goal point
+      const fullChain = [{ x: startX, y: startY }].concat(rawPoints);
+      fullChain[fullChain.length - 1] = { x: goalX, y: goalY };
+
+      const smoothed = this.smoothPath(fullChain, level);
+      // Drop the starting position so index 0 is the first waypoint to move toward
+      return smoothed.slice(1);
+    }
+  }
+
+  function computePathLength(startX, startY, waypoints) {
+    if (!Array.isArray(waypoints) || waypoints.length === 0) {
+      return Infinity;
+    }
+    let total = 0;
+    let prevX = startX;
+    let prevY = startY;
+    for (let i = 0; i < waypoints.length; i++) {
+      total += Math.hypot(waypoints[i].x - prevX, waypoints[i].y - prevY);
+      prevX = waypoints[i].x;
+      prevY = waypoints[i].y;
+    }
+    return total;
   }
 
   class PlayerUnit {
@@ -127,7 +437,9 @@
       this.angle = 0;
       this.walkCycle = 0;
       this.isMoving = false;
+      this.waypoints = [];
       this.target = null;
+      this.assignedExitId = null;
       this.evacuated = false;
       this.exitedVia = null;
       this.blockedTimer = 0;
@@ -140,80 +452,114 @@
     }
 
     setTarget(x, y) {
+      this.setPath([{ x, y }], null);
+    }
+
+    setPath(waypoints, assignedExitId) {
       if (this.evacuated) {
         return;
       }
-      this.target = { x, y };
+      this.waypoints = Array.isArray(waypoints) ? waypoints.map((pt) => ({ x: pt.x, y: pt.y })) : [];
+      this.target = this.waypoints.length > 0 ? this.waypoints[0] : null;
+      this.assignedExitId = assignedExitId || null;
       this.blockedTimer = 0;
     }
 
     clearTarget() {
+      this.waypoints = [];
       this.target = null;
+      this.assignedExitId = null;
       this.isMoving = false;
       this.blockedTimer = 0;
     }
 
     /**
-     * Advances movement toward the assigned click target and tracks progress.
+     * Advances smoothly along the smoothed waypoint path.
      */
     stepMovement(dt) {
-      if (this.evacuated || !this.target) {
+      if (this.evacuated || this.waypoints.length === 0) {
+        this.target = null;
         this.isMoving = false;
         return;
       }
 
-      const dx = this.target.x - this.x;
-      const dy = this.target.y - this.y;
-      const dist = Math.hypot(dx, dy);
+      let remainingStep = this.speed * dt;
+      this.isMoving = true;
 
-      if (dist <= 3.5) {
-        this.x = this.target.x;
-        this.y = this.target.y;
-        this.clearTarget();
-        return;
+      while (remainingStep > 0 && this.waypoints.length > 0) {
+        const currentTarget = this.waypoints[0];
+        this.target = currentTarget;
+
+        const dx = currentTarget.x - this.x;
+        const dy = currentTarget.y - this.y;
+        const dist = Math.hypot(dx, dy);
+        const isFinal = this.waypoints.length === 1;
+        const arrivalThreshold = isFinal ? 3.5 : 8;
+
+        if (dist <= arrivalThreshold) {
+          if (isFinal) {
+            this.x = currentTarget.x;
+            this.y = currentTarget.y;
+            this.clearTarget();
+            return;
+          }
+          this.waypoints.shift();
+          continue;
+        }
+
+        const step = Math.min(remainingStep, dist);
+        const nx = dx / dist;
+        const ny = dy / dist;
+
+        this.x += nx * step;
+        this.y += ny * step;
+        this.angle = Math.atan2(ny, nx);
+        remainingStep -= step;
+        break;
       }
 
-      const step = Math.min(this.speed * dt, dist);
-      const nx = dx / dist;
-      const ny = dy / dist;
-
-      this.x += nx * step;
-      this.y += ny * step;
-      this.angle = Math.atan2(ny, nx);
-      this.isMoving = true;
-      this.walkCycle = (this.walkCycle + dt * 11) % (Math.PI * 2);
+      if (this.isMoving) {
+        this.walkCycle = (this.walkCycle + dt * 11) % (Math.PI * 2);
+      }
     }
 
     /**
-     * Renders destination pathing indicator when selected and moving.
+     * Renders smoothed waypoint path and destination marker.
      */
     renderTargetIndicator(ctx, pulsePhase) {
-      if (this.evacuated || !this.target) {
+      if (this.evacuated || this.waypoints.length === 0) {
         return;
       }
 
+      const isExitRoute = Boolean(this.assignedExitId);
+      const finalPt = this.waypoints[this.waypoints.length - 1];
+
       ctx.save();
-      ctx.strokeStyle = this.selected
-        ? "rgba(74, 222, 128, 0.55)"
+      ctx.strokeStyle = isExitRoute
+        ? "rgba(74, 222, 128, 0.72)"
+        : this.selected
+        ? "rgba(56, 189, 248, 0.65)"
         : "rgba(148, 163, 184, 0.32)";
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = isExitRoute || this.selected ? 2 : 1.4;
       ctx.setLineDash([5, 5]);
       ctx.beginPath();
       ctx.moveTo(this.x, this.y);
-      ctx.lineTo(this.target.x, this.target.y);
+      for (let i = 0; i < this.waypoints.length; i++) {
+        ctx.lineTo(this.waypoints[i].x, this.waypoints[i].y);
+      }
       ctx.stroke();
       ctx.setLineDash([]);
 
       const ringR = 6 + 2 * Math.sin(pulsePhase * 2);
       ctx.beginPath();
-      ctx.arc(this.target.x, this.target.y, ringR, 0, Math.PI * 2);
-      ctx.strokeStyle = this.selected ? "#4ade80" : "#94a3b8";
+      ctx.arc(finalPt.x, finalPt.y, ringR, 0, Math.PI * 2);
+      ctx.strokeStyle = isExitRoute ? "#4ade80" : this.selected ? "#38bdf8" : "#94a3b8";
       ctx.lineWidth = 1.8;
       ctx.stroke();
 
       ctx.beginPath();
-      ctx.arc(this.target.x, this.target.y, 2.5, 0, Math.PI * 2);
-      ctx.fillStyle = this.selected ? "#4ade80" : "#cbd5e1";
+      ctx.arc(finalPt.x, finalPt.y, 2.6, 0, Math.PI * 2);
+      ctx.fillStyle = isExitRoute ? "#4ade80" : this.selected ? "#38bdf8" : "#cbd5e1";
       ctx.fill();
       ctx.restore();
     }
@@ -308,15 +654,19 @@
   }
 
   class PlayerManager {
-    constructor() {
+    constructor(levelManager) {
+      this.levelManager = levelManager || null;
+      this.pathfinder = new Pathfinder(960, 540, GRID_CELL_SIZE);
       this.units = [];
       this.selectAllMode = false;
+      this.navGrid = null;
     }
 
     spawnForLevel(level) {
       this.selectAllMode = false;
-      const spawns = Array.isArray(level.evacueeSpawns) ? level.evacueeSpawns : [];
+      this.navGrid = this.pathfinder.buildGrid(level);
 
+      const spawns = Array.isArray(level.evacueeSpawns) ? level.evacueeSpawns : [];
       this.units = spawns.map((spawn, index) => {
         return new PlayerUnit({
           id: spawn.id,
@@ -346,6 +696,26 @@
 
     getSelectedUnits() {
       return this.units.filter((unit) => !unit.evacuated && unit.selected);
+    }
+
+    getAssignedExitIds() {
+      const ids = [];
+      this.getActiveUnits().forEach((u) => {
+        if (u.assignedExitId && !ids.includes(u.assignedExitId)) {
+          ids.push(u.assignedExitId);
+        }
+      });
+      return ids;
+    }
+
+    getStats() {
+      const total = this.units.length;
+      const evacuated = this.getEvacuatedUnits().length;
+      return {
+        total,
+        evacuated,
+        remaining: total - evacuated
+      };
     }
 
     isSelectAllMode() {
@@ -402,17 +772,54 @@
       }
     }
 
+    getTargetedUnits(commandAll) {
+      const active = this.getActiveUnits();
+      if (active.length === 0) {
+        return [];
+      }
+      if (commandAll || this.selectAllMode) {
+        return active;
+      }
+      const selected = this.getSelectedUnits();
+      if (selected.length > 0) {
+        return selected;
+      }
+      this.ensureSelection();
+      return this.getSelectedUnits();
+    }
+
+    isDestinationBlocked(level, x, y) {
+      if (this.levelManager && typeof this.levelManager.isPointBlocked === "function") {
+        return this.levelManager.isPointBlocked(level, x, y);
+      }
+      const obstacles = getLevelObstacles(level);
+      return obstacles.some((obs) => pointInRect(x, y, obs));
+    }
+
+    findExitAt(level, x, y) {
+      if (this.levelManager && typeof this.levelManager.getExitAtPoint === "function") {
+        return this.levelManager.getExitAtPoint(level, x, y);
+      }
+      const exits = Array.isArray(level.exits) ? level.exits : [];
+      return exits.find((ex) => pointInRect(x, y, ex)) || null;
+    }
+
     /**
      * Handles mouse click in logical canvas coordinates (960x540).
+     * Supports unit selection, exit assignment, wall-aware pathfinding, and blocked-area rejection.
      */
-    handleCanvasClick(x, y, options) {
+    handleCanvasClick(x, y, level, options) {
       const opts = Object.assign({ commandAll: false }, options);
       const active = this.getActiveUnits();
       if (active.length === 0) {
         return { type: "none" };
       }
 
-      // 1. Check if the click targeted a specific character unit (unless commanding all)
+      if (!this.navGrid && level) {
+        this.navGrid = this.pathfinder.buildGrid(level);
+      }
+
+      // 1. Click on an active character selects that character
       if (!opts.commandAll) {
         for (let i = active.length - 1; i >= 0; i--) {
           const unit = active[i];
@@ -424,33 +831,131 @@
         }
       }
 
-      // 2. Otherwise command selected unit(s) (or all units) to move to clicked destination
-      let targetsToMove = opts.commandAll || this.selectAllMode
-        ? active
-        : this.getSelectedUnits();
-
+      const targetsToMove = this.getTargetedUnits(opts.commandAll);
       if (targetsToMove.length === 0) {
-        this.ensureSelection();
-        targetsToMove = this.getSelectedUnits();
+        return { type: "none" };
       }
 
+      // 2. Check if user clicked directly on a green EXIT zone
+      const clickedExit = level ? this.findExitAt(level, x, y) : null;
+      if (clickedExit) {
+        const exitCenterX = clickedExit.x + clickedExit.w / 2;
+        const exitCenterY = clickedExit.y + clickedExit.h / 2;
+        let routedCount = 0;
+
+        targetsToMove.forEach((unit) => {
+          const path = this.pathfinder.findPath(
+            level,
+            this.navGrid,
+            unit.x,
+            unit.y,
+            exitCenterX,
+            exitCenterY
+          );
+          if (path && path.length > 0) {
+            unit.setPath(path, clickedExit.id);
+            routedCount++;
+          }
+        });
+
+        return {
+          type: "exit_assigned",
+          exit: clickedExit,
+          target: { x: exitCenterX, y: exitCenterY },
+          count: routedCount
+        };
+      }
+
+      // 3. Prevent sending people into walls, blocked areas, or out-of-bounds areas
+      if (level && this.isDestinationBlocked(level, x, y)) {
+        return { type: "blocked", x, y };
+      }
+
+      // 4. Route unit(s) smoothly around walls toward clicked destination
       if (targetsToMove.length === 1) {
-        targetsToMove[0].setTarget(x, y);
+        const unit = targetsToMove[0];
+        const path = level
+          ? this.pathfinder.findPath(level, this.navGrid, unit.x, unit.y, x, y)
+          : [{ x, y }];
+
+        if (!path || path.length === 0) {
+          return { type: "blocked", x, y };
+        }
+        unit.setPath(path, null);
       } else {
-        // Spread multi-unit targets slightly around the clicked point to reduce crowding
-        const spreadRadius = 18;
+        const spreadRadius = 16;
+        let routedCount = 0;
         targetsToMove.forEach((unit, idx) => {
           const theta = (idx / targetsToMove.length) * Math.PI * 2;
-          const offsetX = Math.cos(theta) * spreadRadius;
-          const offsetY = Math.sin(theta) * spreadRadius;
-          unit.setTarget(
-            clamp(x + offsetX, 24, 936),
-            clamp(y + offsetY, 24, 516)
-          );
+          let destX = clamp(x + Math.cos(theta) * spreadRadius, 56, 904);
+          let destY = clamp(y + Math.sin(theta) * spreadRadius, 56, 484);
+
+          if (level && this.isDestinationBlocked(level, destX, destY)) {
+            destX = x;
+            destY = y;
+          }
+
+          const path = level
+            ? this.pathfinder.findPath(level, this.navGrid, unit.x, unit.y, destX, destY)
+            : [{ x: destX, y: destY }];
+
+          if (path && path.length > 0) {
+            unit.setPath(path, null);
+            routedCount++;
+          }
         });
+        if (routedCount === 0) {
+          return { type: "blocked", x, y };
+        }
       }
 
       return { type: "move", target: { x, y }, count: targetsToMove.length };
+    }
+
+    /**
+     * Routes the targeted unit(s) along the shortest path to their nearest emergency exit.
+     */
+    directToNearestExit(level, options) {
+      const opts = Object.assign({ commandAll: false }, options);
+      if (!level || !Array.isArray(level.exits) || level.exits.length === 0) {
+        return { type: "none", count: 0 };
+      }
+
+      if (!this.navGrid) {
+        this.navGrid = this.pathfinder.buildGrid(level);
+      }
+
+      const targets = this.getTargetedUnits(opts.commandAll);
+      let routedCount = 0;
+      let lastExit = null;
+
+      targets.forEach((unit) => {
+        let bestExit = null;
+        let bestPath = null;
+        let bestLength = Infinity;
+
+        level.exits.forEach((exit) => {
+          const cx = exit.x + exit.w / 2;
+          const cy = exit.y + exit.h / 2;
+          const path = this.pathfinder.findPath(level, this.navGrid, unit.x, unit.y, cx, cy);
+          if (path && path.length > 0) {
+            const len = computePathLength(unit.x, unit.y, path);
+            if (len < bestLength) {
+              bestLength = len;
+              bestExit = exit;
+              bestPath = path;
+            }
+          }
+        });
+
+        if (bestExit && bestPath) {
+          unit.setPath(bestPath, bestExit.id);
+          lastExit = bestExit;
+          routedCount++;
+        }
+      });
+
+      return { type: "exit_assigned", exit: lastExit, count: routedCount };
     }
 
     checkExits(units, exits, onExit) {
@@ -478,28 +983,27 @@
     }
 
     /**
-     * Advances movement, resolves wall & character collisions, and checks exit zones.
+     * Advances movement, resolves wall/blocked-area/character collisions, and checks exit zones.
      */
     update(dt, level, logicalSize, callbacks) {
       const active = this.getActiveUnits();
-      const walls = level.walls || [];
+      const obstacles = getLevelObstacles(level);
       const exits = level.exits || [];
       const onExit = callbacks && typeof callbacks.onUnitExited === "function"
         ? callbacks.onUnitExited
         : null;
 
-      // Record previous positions to detect wall-blocked stalls
       const prevPositions = active.map((u) => ({ x: u.x, y: u.y }));
 
-      // 1. Move each unit toward its target
+      // 1. Move each unit smoothly along its waypoints
       active.forEach((unit) => {
         unit.hitWallRecently = false;
         unit.stepMovement(dt);
       });
 
-      // 2. Wall & building boundary collision resolution (pass 1)
+      // 2. Wall, blocked-area & building boundary collision resolution (pass 1)
       active.forEach((unit) => {
-        this.constrainToEnvironment(unit, walls, logicalSize);
+        this.constrainToEnvironment(unit, obstacles, logicalSize);
       });
 
       // 3. Exit zone detection before teammate separation so arriving units aren't bumped back out
@@ -513,19 +1017,19 @@
         }
       }
 
-      // 5. Re-apply wall constraints after character separation & track wall-blocked stalls
+      // 5. Re-apply wall & blocked-area constraints after separation & handle stalls
       active.forEach((unit, idx) => {
         if (unit.evacuated) {
           return;
         }
-        this.constrainToEnvironment(unit, walls, logicalSize);
+        this.constrainToEnvironment(unit, obstacles, logicalSize);
 
         if (unit.target) {
           const moved = Math.hypot(unit.x - prevPositions[idx].x, unit.y - prevPositions[idx].y);
           const expectedStep = unit.speed * dt * 0.15;
           if (unit.hitWallRecently && moved < expectedStep) {
             unit.blockedTimer += dt;
-            if (unit.blockedTimer >= 0.4) {
+            if (unit.blockedTimer >= 0.45) {
               unit.clearTarget();
             }
           } else {
@@ -544,9 +1048,9 @@
       }
     }
 
-    constrainToEnvironment(unit, walls, logicalSize) {
-      for (let i = 0; i < walls.length; i++) {
-        if (resolveCircleRectCollision(unit, walls[i])) {
+    constrainToEnvironment(unit, obstacles, logicalSize) {
+      for (let i = 0; i < obstacles.length; i++) {
+        if (resolveCircleRectCollision(unit, obstacles[i])) {
           unit.hitWallRecently = true;
         }
       }
@@ -568,6 +1072,7 @@
   }
 
   global.BuildingEvac = global.BuildingEvac || {};
+  global.BuildingEvac.Pathfinder = Pathfinder;
   global.BuildingEvac.PlayerUnit = PlayerUnit;
   global.BuildingEvac.PlayerManager = PlayerManager;
   global.BuildingEvac.CollisionHelpers = {

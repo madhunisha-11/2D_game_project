@@ -2,7 +2,7 @@
  * js/main.js
  * Application entry point for Building Evacuation (G0990).
  * Wires Landing UI, Level Preview canvases, GameEngine state transitions,
- * mouse-click unit controls, and keyboard shortcuts.
+ * mouse-click unit selection & exit routing, evacuation tracking HUD, and shortcuts.
  */
 (function (global) {
   "use strict";
@@ -23,6 +23,7 @@
     const playBtnSector = document.getElementById("play-btn-sector");
     const backToMenuBtn = document.getElementById("back-to-menu-btn");
     const selectAllBtn = document.getElementById("select-all-btn");
+    const nearestExitBtn = document.getElementById("nearest-exit-btn");
     const resetLevelBtn = document.getElementById("reset-level-btn");
 
     const selectedLevelNameEl = document.getElementById("selected-level-name");
@@ -30,6 +31,8 @@
     const hudLevelTitle = document.getElementById("hud-level-title");
     const hudStateBadge = document.getElementById("hud-state-badge");
     const hudSelectedBadge = document.getElementById("hud-selected-badge");
+    const hudEvacProgress = document.getElementById("hud-evac-progress");
+    const hudUnitRoster = document.getElementById("hud-unit-roster");
     const hudCanvasSize = document.getElementById("hud-canvas-size");
 
     const levelCards = Array.from(document.querySelectorAll(".level-card"));
@@ -37,7 +40,7 @@
 
     // Instantiate Core Modules
     const levelManager = new NS.LevelManager();
-    const playerManager = new NS.PlayerManager();
+    const playerManager = new NS.PlayerManager(levelManager);
 
     const game = new NS.GameEngine({
       canvas: gameCanvas,
@@ -110,10 +113,41 @@
       }
     }
 
+    function renderUnitRoster(units) {
+      if (!hudUnitRoster || !Array.isArray(units)) {
+        return;
+      }
+
+      hudUnitRoster.innerHTML = "";
+      units.forEach((unit) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "unit-chip";
+        if (unit.evacuated) {
+          chip.classList.add("unit-chip--evacuated");
+          chip.disabled = true;
+          chip.textContent = `${unit.label} SAFE`;
+        } else {
+          if (unit.selected) {
+            chip.classList.add("unit-chip--selected");
+          }
+          chip.textContent = unit.assignedExitId ? `${unit.label} → EXIT` : unit.label;
+          chip.addEventListener("click", function () {
+            game.selectUnitById(unit.id);
+          });
+        }
+        hudUnitRoster.appendChild(chip);
+      });
+    }
+
     function syncHudControls(info) {
+      if (hudEvacProgress && info.stats) {
+        hudEvacProgress.textContent = `EVACUATED: ${info.stats.evacuated}/${info.stats.total} • REMAINING: ${info.stats.remaining}`;
+      }
+
       if (hudSelectedBadge) {
         if (info.activeUnits.length === 0) {
-          hudSelectedBadge.textContent = "UNITS: ALL AT EXIT";
+          hudSelectedBadge.textContent = "UNITS: ALL EVACUATED";
         } else if (info.selectAllMode) {
           hudSelectedBadge.textContent = `SELECTED: ALL (${info.activeUnits.length})`;
         } else if (info.selectedUnits.length > 0) {
@@ -128,6 +162,8 @@
         selectAllBtn.classList.toggle("btn--active", info.selectAllMode);
         selectAllBtn.textContent = info.selectAllMode ? "ALL SELECTED" : "SELECT ALL";
       }
+
+      renderUnitRoster(info.units);
     }
 
     // Landing & Navigation Bindings
@@ -154,6 +190,12 @@
     if (selectAllBtn) {
       selectAllBtn.addEventListener("click", function () {
         game.toggleSelectAllUnits();
+      });
+    }
+
+    if (nearestExitBtn) {
+      nearestExitBtn.addEventListener("click", function () {
+        game.evacuateToNearestExit();
       });
     }
 
@@ -192,6 +234,8 @@
         game.resetCurrentLevel();
       } else if (event.key === "a" || event.key === "A") {
         game.toggleSelectAllUnits();
+      } else if (event.key === "e" || event.key === "E") {
+        game.evacuateToNearestExit();
       } else if (event.key >= "1" && event.key <= "5") {
         game.selectUnitById(`P${event.key}`);
       }

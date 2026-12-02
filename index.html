@@ -235,12 +235,19 @@
         </div>
 
         <div class="hud-bar__right">
+          <div class="hud-pill hud-pill--evac" id="hud-evac-progress">EVACUATED: 0/5 &bull; REMAINING: 5</div>
           <div class="hud-pill hud-pill--unit" id="hud-selected-badge">SELECTED: P1</div>
+          <button id="nearest-exit-btn" class="btn btn--hud btn--exit" type="button">TO NEAREST EXIT</button>
           <button id="select-all-btn" class="btn btn--hud" type="button">SELECT ALL</button>
           <button id="reset-level-btn" class="btn btn--hud" type="button">RESET UNITS</button>
           <div class="hud-pill hud-pill--state" id="hud-state-badge">STATE: READY</div>
         </div>
       </header>
+
+      <div class="hud-subbar" aria-label="Occupant Status Roster">
+        <span class="hud-subbar__label">OCCUPANTS:</span>
+        <div id="hud-unit-roster" class="hud-unit-roster"></div>
+      </div>
 
       <div class="canvas-stage">
         <div class="canvas-frame">
@@ -252,7 +259,7 @@
 
       <footer class="hud-footer">
         <span>Canvas Resolution: <strong id="hud-canvas-size">960 &times; 540</strong> (Fixed Camera)</span>
-        <span>Click unit to select &bull; Click floor/exit to move &bull; Right-click or <kbd>Shift</kbd>+Click to move all &bull; <kbd>ESC</kbd> menu</span>
+        <span>Click person (or <kbd>1</kbd>-<kbd>5</kbd>) to select &bull; Click floor or green EXIT to route &bull; <kbd>E</kbd> nearest exit &bull; <kbd>R</kbd> reset &bull; <kbd>ESC</kbd> menu</span>
       </footer>
     </section>
   </div>

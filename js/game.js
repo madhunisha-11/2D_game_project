@@ -1,7 +1,7 @@
 /**
  * js/game.js
  * Core game state architecture, fixed-camera HTML5 Canvas rendering,
- * pointer coordinate mapping, and Phase 2 unit/level orchestration
+ * pointer coordinate mapping, and Phase 3 evacuation orchestration
  * for Building Evacuation (G0990).
  */
 (function (global) {
@@ -34,7 +34,9 @@
       this.pulsePhase = 0;
 
       this.clickRipples = [];
+      this.blockedNotices = [];
       this.exitNotices = [];
+      this.evacFlashes = [];
     }
 
     init() {
@@ -89,8 +91,10 @@
         this.onHudUpdate({
           state: this.state,
           level: this.levelManager.getCurrentLevel(),
+          units: this.playerManager.getUnits(),
           selectedUnits: this.playerManager.getSelectedUnits(),
           activeUnits: this.playerManager.getActiveUnits(),
+          stats: this.playerManager.getStats(),
           selectAllMode: this.playerManager.isSelectAllMode()
         });
       }
@@ -100,7 +104,9 @@
       const level = this.levelManager.setCurrentLevel(levelId);
       this.selectedLevelId = level.id;
       this.clickRipples = [];
+      this.blockedNotices = [];
       this.exitNotices = [];
+      this.evacFlashes = [];
 
       if (this.playerManager) {
         this.playerManager.spawnForLevel(level);
@@ -132,7 +138,7 @@
 
     /**
      * Converts client pointer coordinates to fixed-camera logical canvas space (960x540)
-     * and dispatches selection or movement commands.
+     * and dispatches unit selection, exit assignment, pathfinding, or blocked-area feedback.
      */
     handleCanvasPointerDown(clientX, clientY, options) {
       if (!this.canvas || !this.playerManager || this.state !== GAME_STATES.ACTIVE) {
@@ -146,13 +152,47 @@
 
       const x = ((clientX - rect.left) / rect.width) * this.logicalSize.width;
       const y = ((clientY - rect.top) / rect.height) * this.logicalSize.height;
+      const level = this.levelManager.getCurrentLevel();
 
-      const result = this.playerManager.handleCanvasClick(x, y, options);
+      const result = this.playerManager.handleCanvasClick(x, y, level, options);
 
-      if (result.type === "move") {
-        this.clickRipples.push({ x, y, life: 0.45, maxLife: 0.45 });
+      if (result.type === "move" || result.type === "exit_assigned") {
+        const pt = result.target || { x, y };
+        this.clickRipples.push({
+          x: pt.x,
+          y: pt.y,
+          color: result.type === "exit_assigned" ? "#4ade80" : "#38bdf8",
+          life: 0.5,
+          maxLife: 0.5
+        });
+      } else if (result.type === "blocked") {
+        this.blockedNotices.push({
+          x,
+          y,
+          life: 0.75,
+          maxLife: 0.75
+        });
       }
 
+      this.emitHudUpdate();
+      return result;
+    }
+
+    evacuateToNearestExit(options) {
+      if (!this.playerManager || this.state !== GAME_STATES.ACTIVE) {
+        return { type: "ignored", count: 0 };
+      }
+      const level = this.levelManager.getCurrentLevel();
+      const result = this.playerManager.directToNearestExit(level, options);
+      if (result.exit) {
+        this.clickRipples.push({
+          x: result.exit.x + result.exit.w / 2,
+          y: result.exit.y + result.exit.h / 2,
+          color: "#4ade80",
+          life: 0.55,
+          maxLife: 0.55
+        });
+      }
       this.emitHudUpdate();
       return result;
     }
@@ -208,15 +248,22 @@
     update(dt) {
       this.pulsePhase = (this.pulsePhase + dt * 2.4) % (Math.PI * 2);
 
-      // Update visual feedback timers
       this.clickRipples = this.clickRipples
-        .map((r) => ({ x: r.x, y: r.y, life: r.life - dt, maxLife: r.maxLife }))
+        .map((r) => ({ x: r.x, y: r.y, color: r.color, life: r.life - dt, maxLife: r.maxLife }))
         .filter((r) => r.life > 0);
+
+      this.blockedNotices = this.blockedNotices
+        .map((b) => ({ x: b.x, y: b.y, life: b.life - dt, maxLife: b.maxLife }))
+        .filter((b) => b.life > 0);
+
+      this.evacFlashes = this.evacFlashes
+        .map((f) => ({ x: f.x, y: f.y, life: f.life - dt, maxLife: f.maxLife }))
+        .filter((f) => f.life > 0);
 
       this.exitNotices = this.exitNotices
         .map((n) => ({
           x: n.x,
-          y: n.y - dt * 16,
+          y: n.y - dt * 18,
           text: n.text,
           life: n.life - dt,
           maxLife: n.maxLife
@@ -226,15 +273,20 @@
       if (this.state === GAME_STATES.ACTIVE && this.playerManager) {
         const level = this.levelManager.getCurrentLevel();
         const prevSelectedCount = this.playerManager.getSelectedUnits().length;
+        let evacuatedThisFrame = false;
 
         this.playerManager.update(dt, level, this.logicalSize, {
           onUnitExited: (unit, exit) => {
+            evacuatedThisFrame = true;
+            const cx = exit.x + exit.w / 2;
+            const cy = exit.y + exit.h / 2;
+            this.evacFlashes.push({ x: cx, y: cy, life: 0.7, maxLife: 0.7 });
             this.exitNotices.push({
-              x: exit.x + exit.w / 2,
-              y: exit.y + exit.h / 2,
-              text: `${unit.label} SAFE`,
-              life: 1.35,
-              maxLife: 1.35
+              x: cx,
+              y: cy,
+              text: `${unit.label} EVACUATED`,
+              life: 1.5,
+              maxLife: 1.5
             });
           }
         });
@@ -242,7 +294,10 @@
         const remaining = this.playerManager.getActiveUnits();
         if (remaining.length === 0) {
           this.setState(GAME_STATES.COMPLETE);
-        } else if (this.playerManager.getSelectedUnits().length !== prevSelectedCount) {
+        } else if (
+          evacuatedThisFrame ||
+          this.playerManager.getSelectedUnits().length !== prevSelectedCount
+        ) {
           this.emitHudUpdate();
         }
       }
@@ -255,6 +310,9 @@
 
       const { width, height } = this.logicalSize;
       const level = this.levelManager.getCurrentLevel();
+      const highlightedExitIds = this.playerManager
+        ? this.playerManager.getAssignedExitIds()
+        : [];
 
       this.ctx.clearRect(0, 0, width, height);
 
@@ -262,21 +320,24 @@
       this.levelManager.renderBlueprint(this.ctx, level.id, width, height, {
         showGrid: true,
         showLabels: true,
-        pulsePhase: this.pulsePhase
+        pulsePhase: this.pulsePhase,
+        highlightedExitIds
       });
 
-      // 2. Click destination feedback ripples
+      // 2. Click ripples, blocked notices & evacuation exit flashes
       this.renderClickRipples();
+      this.renderEvacFlashes();
 
-      // 3. Player-controlled evacuation units & target indicators
+      // 3. Player-controlled evacuation units & smoothed waypoint paths
       if (this.playerManager) {
         this.playerManager.render(this.ctx, this.pulsePhase);
       }
 
-      // 4. Exit detection feedback notices
+      // 4. Floating evacuation & blocked feedback labels
       this.renderExitNotices();
+      this.renderBlockedNotices();
 
-      // 5. Fixed tactical frame & completion overlay
+      // 5. Fixed tactical frame & sector clear overlay
       this.renderCanvasOverlay(level, width, height);
     }
 
@@ -285,13 +346,56 @@
       ctx.save();
       this.clickRipples.forEach((ripple) => {
         const progress = 1 - ripple.life / ripple.maxLife;
-        const radius = 6 + progress * 16;
-        const alpha = (1 - progress) * 0.75;
+        const radius = 6 + progress * 18;
+        const alpha = (1 - progress) * 0.8;
         ctx.beginPath();
         ctx.arc(ripple.x, ripple.y, radius, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(74, 222, 128, ${alpha.toFixed(2)})`;
+        ctx.strokeStyle = ripple.color || "#4ade80";
+        ctx.globalAlpha = alpha;
         ctx.lineWidth = 2;
         ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    renderEvacFlashes() {
+      const ctx = this.ctx;
+      ctx.save();
+      this.evacFlashes.forEach((flash) => {
+        const progress = 1 - flash.life / flash.maxLife;
+        const radius = 14 + progress * 38;
+        const alpha = (1 - progress) * 0.75;
+        ctx.beginPath();
+        ctx.arc(flash.x, flash.y, radius, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(74, 222, 128, ${alpha.toFixed(2)})`;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    renderBlockedNotices() {
+      const ctx = this.ctx;
+      ctx.save();
+      ctx.font = "700 10px Consolas, monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      this.blockedNotices.forEach((b) => {
+        const alpha = Math.min(1, b.life / (b.maxLife * 0.5));
+        ctx.strokeStyle = `rgba(230, 57, 70, ${alpha.toFixed(2)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(b.x - 6, b.y - 6);
+        ctx.lineTo(b.x + 6, b.y + 6);
+        ctx.moveTo(b.x + 6, b.y - 6);
+        ctx.lineTo(b.x - 6, b.y + 6);
+        ctx.stroke();
+
+        ctx.fillStyle = `rgba(12, 15, 19, ${(alpha * 0.9).toFixed(2)})`;
+        ctx.fillRect(b.x - 32, b.y - 24, 64, 16);
+        ctx.fillStyle = `rgba(255, 77, 90, ${alpha.toFixed(2)})`;
+        ctx.fillText("BLOCKED", b.x, b.y - 16);
       });
       ctx.restore();
     }
@@ -299,17 +403,17 @@
     renderExitNotices() {
       const ctx = this.ctx;
       ctx.save();
-      ctx.font = "700 12px Consolas, monospace";
+      ctx.font = "700 11px Consolas, monospace";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
 
       this.exitNotices.forEach((notice) => {
         const alpha = Math.min(1, notice.life / (notice.maxLife * 0.45));
-        ctx.fillStyle = `rgba(12, 15, 19, ${(alpha * 0.85).toFixed(2)})`;
-        ctx.fillRect(notice.x - 42, notice.y - 12, 84, 24);
+        ctx.fillStyle = `rgba(12, 15, 19, ${(alpha * 0.9).toFixed(2)})`;
+        ctx.fillRect(notice.x - 52, notice.y - 12, 104, 24);
         ctx.strokeStyle = `rgba(34, 197, 94, ${alpha.toFixed(2)})`;
         ctx.lineWidth = 1.5;
-        ctx.strokeRect(notice.x - 42, notice.y - 12, 84, 24);
+        ctx.strokeRect(notice.x - 52, notice.y - 12, 104, 24);
         ctx.fillStyle = `rgba(74, 222, 128, ${alpha.toFixed(2)})`;
         ctx.fillText(notice.text, notice.x, notice.y);
       });
@@ -340,13 +444,14 @@
       ctx.lineTo(width - pad, height - pad - arm);
       ctx.stroke();
 
-      if (this.state === GAME_STATES.COMPLETE) {
-        const boxW = 430;
-        const boxH = 66;
+      if (this.state === GAME_STATES.COMPLETE && this.playerManager) {
+        const stats = this.playerManager.getStats();
+        const boxW = 460;
+        const boxH = 74;
         const boxX = (width - boxW) / 2;
         const boxY = (height - boxH) / 2;
 
-        ctx.fillStyle = "rgba(12, 15, 19, 0.92)";
+        ctx.fillStyle = "rgba(12, 15, 19, 0.94)";
         ctx.fillRect(boxX, boxY, boxW, boxH);
         ctx.strokeStyle = "#22c55e";
         ctx.lineWidth = 2;
@@ -356,11 +461,19 @@
         ctx.font = "700 15px Consolas, monospace";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(`${level.code} CLEAR — ALL OCCUPANTS AT EXIT`, width / 2, boxY + 24);
+        ctx.fillText(
+          `${level.code} EVACUATED — ${stats.evacuated}/${stats.total} OCCUPANTS SAFE`,
+          width / 2,
+          boxY + 26
+        );
 
         ctx.fillStyle = "#cbd5e1";
         ctx.font = "600 11px Consolas, monospace";
-        ctx.fillText("Click RESET UNITS or press R to test again", width / 2, boxY + 46);
+        ctx.fillText(
+          "Click RESET UNITS (R) to replay or BACK TO BRIEFING (ESC)",
+          width / 2,
+          boxY + 50
+        );
       }
 
       ctx.restore();

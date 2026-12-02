@@ -1,8 +1,9 @@
 /**
  * js/level.js
- * Level registry and architectural blueprint renderer for Building Evacuation (G0990).
- * Phase 2: Single-screen building layouts with rooms, corridors, walls, doorways,
- * emergency exits, and multi-person evacuation spawn points (fixed camera 960x540).
+ * Level registry, architectural blueprint renderer, and blocked-area/exit queries
+ * for Building Evacuation (G0990).
+ * Phase 3: Static building layouts, rooms, corridors, walls, blocked utility zones,
+ * and animated emergency exit indicators (no spreading hazards).
  */
 (function (global) {
   "use strict";
@@ -17,6 +18,7 @@
       name: "Sector A: Ground Lobby",
       difficulty: "Easy",
       description: "Open reception wing with dual perimeter exits and wide evacuation corridors.",
+      bounds: { x: 40, y: 40, w: 880, h: 460 },
       rooms: [
         { x: 56, y: 56, w: 184, h: 144, label: "LOUNGE", tint: "rgba(56, 189, 248, 0.05)" },
         { x: 56, y: 354, w: 184, h: 130, label: "WAITING RM", tint: "rgba(167, 139, 250, 0.05)" },
@@ -61,6 +63,9 @@
         { x: 792, y: 200, w: 112, h: 14 },
         { x: 792, y: 340, w: 112, h: 14 }
       ],
+      blockedAreas: [
+        { x: 844, y: 438, w: 60, h: 46, label: "BLOCKED" }
+      ],
       exits: [
         { id: "EXIT-W", x: 30, y: 225, w: 32, h: 90, label: "EXIT", side: "west" },
         { id: "EXIT-E", x: 898, y: 225, w: 32, h: 90, label: "EXIT", side: "east" }
@@ -80,6 +85,7 @@
       name: "Sector B: East Wing Offices",
       difficulty: "Easy",
       description: "Partitioned office suites linked by central hallways and north-south emergency exits.",
+      bounds: { x: 40, y: 40, w: 880, h: 460 },
       rooms: [
         { x: 56, y: 56, w: 174, h: 207, label: "SUITE 201", tint: "rgba(56, 189, 248, 0.05)" },
         { x: 56, y: 277, w: 174, h: 207, label: "SUITE 202", tint: "rgba(167, 139, 250, 0.05)" },
@@ -117,13 +123,16 @@
         { x: 714, y: 390, w: 16, h: 94 },
         { x: 730, y: 263, w: 174, h: 14 }
       ],
+      blockedAreas: [
+        { x: 56, y: 438, w: 60, h: 46, label: "BLOCKED" }
+      ],
       exits: [
         { id: "EXIT-N", x: 420, y: 30, w: 120, h: 32, label: "EXIT", side: "north" },
         { id: "EXIT-S", x: 420, y: 478, w: 120, h: 32, label: "EXIT", side: "south" }
       ],
       evacueeSpawns: [
         { id: "P1", label: "P1", role: "Manager", color: "#38bdf8", x: 135, y: 135 },
-        { id: "P2", label: "P2", role: "Analyst", color: "#f59e0b", x: 135, y: 390 },
+        { id: "P2", label: "P2", role: "Analyst", color: "#f59e0b", x: 165, y: 375 },
         { id: "P3", label: "P3", role: "Engineer", color: "#a78bfa", x: 815, y: 135 },
         { id: "P4", label: "P4", role: "Intern", color: "#2dd4bf", x: 815, y: 390 },
         { id: "P5", label: "P5", role: "Visitor", color: "#fb7185", x: 480, y: 160 }
@@ -131,6 +140,10 @@
       responderSpawn: { x: 480, y: 160 }
     }
   };
+
+  function pointInRect(x, y, rect) {
+    return x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h;
+  }
 
   class LevelManager {
     constructor() {
@@ -159,13 +172,53 @@
       return this.getLevel(this.currentLevelId);
     }
 
+    getObstacles(level) {
+      const walls = Array.isArray(level.walls) ? level.walls : [];
+      const blocked = Array.isArray(level.blockedAreas) ? level.blockedAreas : [];
+      return walls.concat(blocked);
+    }
+
+    getExitAtPoint(level, x, y) {
+      const exits = Array.isArray(level.exits) ? level.exits : [];
+      for (let i = 0; i < exits.length; i++) {
+        const ex = exits[i];
+        // Slight padding makes clicking exit edges effortless
+        if (pointInRect(x, y, { x: ex.x - 6, y: ex.y - 6, w: ex.w + 12, h: ex.h + 12 })) {
+          return ex;
+        }
+      }
+      return null;
+    }
+
+    isPointBlocked(level, x, y) {
+      if (this.getExitAtPoint(level, x, y)) {
+        return false;
+      }
+
+      const b = level.bounds || { x: 40, y: 40, w: 880, h: 460 };
+      if (x < b.x + 16 || x > b.x + b.w - 16 || y < b.y + 16 || y > b.y + b.h - 16) {
+        return true;
+      }
+
+      const obstacles = this.getObstacles(level);
+      for (let i = 0; i < obstacles.length; i++) {
+        if (pointInRect(x, y, obstacles[i])) {
+          return true;
+        }
+      }
+      return false;
+    }
+
     /**
      * Renders the single-screen architectural floorplan onto any 2D canvas context.
      * Scales smoothly from 960x540 logical units to the target width/height.
      */
     renderBlueprint(ctx, levelId, targetWidth, targetHeight, options) {
       const level = this.getLevel(levelId);
-      const opts = Object.assign({ showGrid: true, showLabels: true, pulsePhase: 0 }, options);
+      const opts = Object.assign(
+        { showGrid: true, showLabels: true, pulsePhase: 0, highlightedExitIds: null },
+        options
+      );
 
       const scaleX = targetWidth / LOGICAL_WIDTH;
       const scaleY = targetHeight / LOGICAL_HEIGHT;
@@ -234,6 +287,40 @@
         });
       }
 
+      // Static blocked utility areas (impassable non-hazard zones)
+      if (Array.isArray(level.blockedAreas)) {
+        level.blockedAreas.forEach((area) => {
+          ctx.save();
+          ctx.fillStyle = "rgba(230, 57, 70, 0.14)";
+          ctx.fillRect(area.x, area.y, area.w, area.h);
+
+          ctx.beginPath();
+          ctx.rect(area.x, area.y, area.w, area.h);
+          ctx.clip();
+          ctx.strokeStyle = "rgba(230, 57, 70, 0.32)";
+          ctx.lineWidth = 2;
+          for (let d = -area.h; d < area.w + area.h; d += 10) {
+            ctx.moveTo(area.x + d, area.y);
+            ctx.lineTo(area.x + d - area.h, area.y + area.h);
+          }
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.save();
+          ctx.strokeStyle = "rgba(230, 57, 70, 0.65)";
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(area.x + 0.5, area.y + 0.5, area.w - 1, area.h - 1);
+          if (opts.showLabels) {
+            ctx.fillStyle = "#fca5a5";
+            ctx.font = "700 9px Consolas, monospace";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(area.label || "BLOCKED", area.x + area.w / 2, area.y + area.h / 2);
+          }
+          ctx.restore();
+        });
+      }
+
       // Structural walls with crisp metallic bevel
       level.walls.forEach((wall) => {
         ctx.fillStyle = "#3f4c5e";
@@ -248,18 +335,23 @@
       // Safety Green Exits with clear beacon indicators
       const glow = 0.18 + 0.12 * Math.sin(opts.pulsePhase || 0);
       level.exits.forEach((exit) => {
+        const isHighlighted =
+          Array.isArray(opts.highlightedExitIds) && opts.highlightedExitIds.includes(exit.id);
+
         ctx.save();
 
         // Outer green floor aura
-        ctx.fillStyle = `rgba(34, 197, 94, ${glow.toFixed(2)})`;
+        ctx.fillStyle = isHighlighted
+          ? "rgba(74, 222, 128, 0.36)"
+          : `rgba(34, 197, 94, ${glow.toFixed(2)})`;
         ctx.fillRect(exit.x - 6, exit.y - 6, exit.w + 12, exit.h + 12);
 
         // Exit pad
-        ctx.fillStyle = "rgba(34, 197, 94, 0.34)";
+        ctx.fillStyle = isHighlighted ? "rgba(34, 197, 94, 0.48)" : "rgba(34, 197, 94, 0.34)";
         ctx.fillRect(exit.x, exit.y, exit.w, exit.h);
 
-        ctx.strokeStyle = "#22c55e";
-        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = isHighlighted ? "#86efac" : "#22c55e";
+        ctx.lineWidth = isHighlighted ? 3 : 2.5;
         ctx.strokeRect(exit.x, exit.y, exit.w, exit.h);
 
         if (opts.showLabels) {
