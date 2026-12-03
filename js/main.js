@@ -266,7 +266,11 @@
         hudCanvasSize.textContent = `${logical.width} × ${logical.height}`;
       }
 
-      if (isLanding || isLevelSelect) {
+      if (isLanding) {
+        lastRosterKey = "";
+        clearLockMessages();
+        updateLevelSelectionUI(currentLevel);
+      } else if (isLevelSelect) {
         lastRosterKey = "";
         syncProgressionUI();
       }
