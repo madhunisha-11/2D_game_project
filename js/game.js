@@ -628,7 +628,7 @@
           if (this.audioSystem) {
             this.audioSystem.playEvacuate();
           }
-          const unitPoints = 200 + Math.floor(this.timeRemaining) * 2;
+          const unitPoints = 250 + Math.floor(this.timeRemaining) * 3;
           this.score += unitPoints;
 
           const cx = exit.x + exit.w / 2;
@@ -659,8 +659,9 @@
 
       const remaining = this.playerManager.getActiveUnits();
       if (remaining.length === 0) {
-        const timeBonus = Math.floor(this.timeRemaining) * 10;
-        this.score += timeBonus;
+        const completionBonus = 500;
+        const timeBonus = Math.floor(this.timeRemaining) * 12;
+        this.score += completionBonus + timeBonus;
         this.endGame(GAME_STATES.COMPLETE, "ALL_EVACUATED");
         return;
       }

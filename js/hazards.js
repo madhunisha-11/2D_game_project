@@ -101,10 +101,10 @@
       this.gridDirty = false;
 
       const defaults = {
-        spreadInterval: 2.5,
-        maxCells: 42,
-        smokeBlockThreshold: 0.42,
-        smokeToFireTime: 5.2,
+        spreadInterval: 2.8,
+        maxCells: 36,
+        smokeBlockThreshold: 0.48,
+        smokeToFireTime: 5.8,
         spreadPerStep: 1,
         seeds: []
       };
@@ -116,7 +116,7 @@
         const row = clamp(Math.floor(seed.y / this.cellSize), 0, this.rows - 1);
         this.addOrUpgradeCell(col, row, seed.type || HAZARD_TYPES.FIRE, {
           pattern: seed.pattern || HAZARD_PATTERNS.RADIAL,
-          intensity: seed.type === HAZARD_TYPES.SMOKE ? 0.45 : 0.72
+          intensity: seed.type === HAZARD_TYPES.SMOKE ? 0.50 : 0.72
         });
       });
 
@@ -356,10 +356,10 @@
           break;
         }
         const pick = picks[i];
-        // Fire spreads as dense/forming smoke ahead of the flame front
+        // Fire spreads as warning smoke ahead of the flame front before sealing paths
         const newCell = this.addOrUpgradeCell(pick.col, pick.row, HAZARD_TYPES.SMOKE, {
           pattern: pick.pattern,
-          intensity: pick.sourceType === HAZARD_TYPES.FIRE ? 0.45 : 0.25
+          intensity: pick.sourceType === HAZARD_TYPES.FIRE ? 0.36 : 0.22
         });
         if (newCell.isImpassable()) {
           impassableAdded = true;

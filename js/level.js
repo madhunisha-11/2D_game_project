@@ -67,10 +67,10 @@
         { id: "P3", label: "P3", role: "Guard", color: "#2dd4bf", x: 760, y: 415 }
       ],
       hazardConfig: {
-        spreadInterval: 3.4,
+        spreadInterval: 3.5,
         spreadPerStep: 1,
-        maxCells: 26,
-        smokeBlockThreshold: 0.45,
+        maxCells: 22,
+        smokeBlockThreshold: 0.50,
         smokeToFireTime: 6.0,
         seeds: [
           { x: 660, y: 105, type: "fire" }
@@ -82,12 +82,12 @@
       id: 2,
       code: "LEVEL 2",
       name: "Sector B: Research & Ops Wing",
-      difficulty: "Challenging",
+      difficulty: "Easy",
       isTutorial: false,
       hasIntro: true,
-      introSummary: "Multi-loop research wing with 6 occupants, blocked south-west passage, and competing Corridor Surge + Room Outbreak hazard patterns.",
-      timeLimit: 70,
-      description: "Multi-corridor lab & office loop with 6 occupants, blocked passage, and competing hazard patterns.",
+      introSummary: "Multi-loop research wing with 6 occupants, blocked south-west passage, and balanced Corridor + Room hazard patterns.",
+      timeLimit: 95,
+      description: "Multi-corridor lab & office loop with 6 occupants, blocked passage, and balanced hazard patterns.",
       bounds: { x: 40, y: 40, w: 880, h: 460 },
       rooms: [
         { x: 56, y: 56, w: 208, h: 140, label: "LAB A", tint: "rgba(56, 189, 248, 0.05)" },
@@ -152,15 +152,15 @@
         { id: "P6", label: "P6", role: "Tech", color: "#eab308", x: 482, y: 328 }
       ],
       hazardConfig: {
-        spreadInterval: 1.55,
+        spreadInterval: 2.2,
         spreadPerStep: 2,
-        maxCells: 68,
-        smokeBlockThreshold: 0.34,
-        smokeToFireTime: 3.6,
+        maxCells: 48,
+        smokeBlockThreshold: 0.46,
+        smokeToFireTime: 4.8,
         seeds: [
           { x: 315, y: 105, type: "fire", pattern: "corridor" },
           { x: 645, y: 270, type: "smoke", pattern: "radial" },
-          { x: 855, y: 155, type: "fire", pattern: "radial" }
+          { x: 860, y: 95, type: "fire", pattern: "radial" }
         ]
       },
       responderSpawn: { x: 482, y: 210 }

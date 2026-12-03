@@ -8,7 +8,7 @@
   "use strict";
 
   const DEFAULT_RADIUS = 13;
-  const DEFAULT_SPEED = 180; // logical px per second
+  const DEFAULT_SPEED = 205; // logical px per second (tuned for crisp, easy evacuation)
   const GRID_CELL_SIZE = 15; // 64 x 36 grid over 960 x 540
   const PATH_CLEARANCE = 13.5;
 
