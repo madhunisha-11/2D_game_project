@@ -236,6 +236,7 @@
 
         <div class="hud-bar__right">
           <div class="hud-pill hud-pill--evac" id="hud-evac-progress">EVACUATED: 0/5 &bull; REMAINING: 5</div>
+          <div class="hud-pill hud-pill--hazard" id="hud-hazard-badge">HAZARDS: 2 ZONES (LOW)</div>
           <div class="hud-pill hud-pill--unit" id="hud-selected-badge">SELECTED: P1</div>
           <button id="nearest-exit-btn" class="btn btn--hud btn--exit" type="button">TO NEAREST EXIT</button>
           <button id="select-all-btn" class="btn btn--hud" type="button">SELECT ALL</button>
@@ -244,10 +245,9 @@
         </div>
       </header>
 
-      <div class="hud-subbar" aria-label="Occupant and Hazard Status">
+      <div class="hud-subbar" aria-label="Occupant Status Roster">
         <span class="hud-subbar__label">OCCUPANTS:</span>
         <div id="hud-unit-roster" class="hud-unit-roster"></div>
-        <div class="hud-pill hud-pill--hazard" id="hud-hazard-status">HAZARDS: 0 (NONE)</div>
       </div>
 
       <div class="canvas-stage">
@@ -267,7 +267,7 @@
 
   <!-- Ordered Vanilla JS Modules (No frameworks, works via file:// and http://) -->
   <script defer src="js/level.js"></script>
-  <script defer src="js/hazard.js"></script>
+  <script defer src="js/hazards.js"></script>
   <script defer src="js/player.js"></script>
   <script defer src="js/game.js"></script>
   <script defer src="js/main.js"></script>

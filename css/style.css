@@ -745,10 +745,21 @@ body {
 }
 
 .hud-pill--hazard {
-  margin-left: auto;
+  background: rgba(245, 158, 11, 0.14);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+.hud-pill--hazard-moderate {
+  background: rgba(249, 115, 22, 0.18);
+  color: #fb923c;
+  border-color: rgba(249, 115, 22, 0.5);
+}
+
+.hud-pill--hazard-high {
   background: var(--emergency-red-soft);
   color: var(--emergency-red-bright);
-  border: 1px solid rgba(230, 57, 70, 0.42);
+  border-color: rgba(230, 57, 70, 0.55);
 }
 
 .btn--hud {

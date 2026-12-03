@@ -1,15 +1,15 @@
 /**
  * js/main.js
  * Application entry point for Building Evacuation (G0990).
- * Wires Landing UI, Level Preview canvases, HazardManager, PlayerManager,
- * GameEngine state transitions, and keyboard/pointer controls.
+ * Wires Landing UI, Level Preview canvases, GameEngine state transitions,
+ * mouse-click unit selection & exit routing, evacuation tracking HUD, and shortcuts.
  */
 (function (global) {
   "use strict";
 
   document.addEventListener("DOMContentLoaded", function () {
     const NS = global.BuildingEvac;
-    if (!NS || !NS.LevelManager || !NS.HazardManager || !NS.PlayerManager || !NS.GameEngine) {
+    if (!NS || !NS.LevelManager || !NS.PlayerManager || !NS.GameEngine) {
       console.error("Building Evacuation (G0990): Core modules failed to load.");
       return;
     }
@@ -32,7 +32,7 @@
     const hudStateBadge = document.getElementById("hud-state-badge");
     const hudSelectedBadge = document.getElementById("hud-selected-badge");
     const hudEvacProgress = document.getElementById("hud-evac-progress");
-    const hudHazardStatus = document.getElementById("hud-hazard-status");
+    const hudHazardBadge = document.getElementById("hud-hazard-badge");
     const hudUnitRoster = document.getElementById("hud-unit-roster");
     const hudCanvasSize = document.getElementById("hud-canvas-size");
 
@@ -41,14 +41,17 @@
 
     // Instantiate Core Modules
     const levelManager = new NS.LevelManager();
-    const hazardManager = new NS.HazardManager();
-    const playerManager = new NS.PlayerManager(levelManager, hazardManager);
+    const logicalSize = levelManager.getLogicalSize();
+    const hazardSystem = NS.HazardSystem
+      ? new NS.HazardSystem(logicalSize.width, logicalSize.height)
+      : null;
+    const playerManager = new NS.PlayerManager(levelManager, hazardSystem);
 
     const game = new NS.GameEngine({
       canvas: gameCanvas,
       levelManager: levelManager,
-      hazardManager: hazardManager,
       playerManager: playerManager,
+      hazardSystem: hazardSystem,
       onStateChange: syncScreenWithState,
       onHudUpdate: syncHudControls
     });
@@ -148,8 +151,11 @@
         hudEvacProgress.textContent = `EVACUATED: ${info.stats.evacuated}/${info.stats.total} • REMAINING: ${info.stats.remaining}`;
       }
 
-      if (hudHazardStatus && info.hazards) {
-        hudHazardStatus.textContent = `HAZARDS: ${info.hazards.total} (${info.hazards.stateLabel})`;
+      if (hudHazardBadge && info.hazardStats) {
+        const hz = info.hazardStats;
+        hudHazardBadge.textContent = `HAZARDS: ${hz.total} ZONES (${hz.severity})`;
+        hudHazardBadge.classList.toggle("hud-pill--hazard-moderate", hz.severity === "MODERATE");
+        hudHazardBadge.classList.toggle("hud-pill--hazard-high", hz.severity === "HIGH");
       }
 
       if (hudSelectedBadge) {

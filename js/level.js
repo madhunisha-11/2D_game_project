@@ -78,46 +78,14 @@
         { id: "P5", label: "P5", role: "Clerk", color: "#fb7185", x: 825, y: 125 }
       ],
       hazardConfig: {
-        maxNodes: 4,
-        sources: [
-          {
-            type: "fire",
-            x: 585,
-            y: 120,
-            initialRadius: 22,
-            maxRadius: 56,
-            spreadRate: 3.0,
-            spreadDelay: 5.0,
-            children: [
-              {
-                type: "smoke",
-                x: 520,
-                y: 88,
-                initialRadius: 18,
-                maxRadius: 48,
-                spreadRate: 2.8
-              }
-            ]
-          },
-          {
-            type: "smoke",
-            x: 355,
-            y: 425,
-            initialRadius: 22,
-            maxRadius: 54,
-            spreadRate: 2.8,
-            spreadDelay: 6.5,
-            children: [
-              {
-                type: "fire",
-                x: 476,
-                y: 452,
-                initialRadius: 18,
-                maxRadius: 46,
-                spreadRate: 2.6
-              }
-            ]
-          }
+        spreadInterval: 2.5,
+        spreadPerStep: 1,
+        maxCells: 42,
+        smokeBlockThreshold: 0.44,
+        smokeToFireTime: 5.5,
+        seeds: [
+          { x: 585, y: 105, type: "fire" },
+          { x: 345, y: 435, type: "smoke" }
         ]
       },
       responderSpawn: { x: 130, y: 125 }
@@ -181,73 +149,15 @@
         { id: "P5", label: "P5", role: "Visitor", color: "#fb7185", x: 480, y: 160 }
       ],
       hazardConfig: {
-        maxNodes: 7,
-        sources: [
-          {
-            type: "fire",
-            x: 480,
-            y: 345,
-            initialRadius: 24,
-            maxRadius: 62,
-            spreadRate: 4.8,
-            spreadDelay: 3.2,
-            children: [
-              {
-                type: "smoke",
-                x: 398,
-                y: 270,
-                initialRadius: 20,
-                maxRadius: 54,
-                spreadRate: 4.4
-              },
-              {
-                type: "fire",
-                x: 480,
-                y: 432,
-                initialRadius: 18,
-                maxRadius: 48,
-                spreadRate: 4.2
-              }
-            ]
-          },
-          {
-            type: "smoke",
-            x: 292,
-            y: 185,
-            initialRadius: 20,
-            maxRadius: 50,
-            spreadRate: 4.4,
-            spreadDelay: 3.8,
-            children: [
-              {
-                type: "fire",
-                x: 292,
-                y: 280,
-                initialRadius: 18,
-                maxRadius: 46,
-                spreadRate: 4.2
-              }
-            ]
-          },
-          {
-            type: "fire",
-            x: 660,
-            y: 355,
-            initialRadius: 20,
-            maxRadius: 50,
-            spreadRate: 4.4,
-            spreadDelay: 4.0,
-            children: [
-              {
-                type: "smoke",
-                x: 660,
-                y: 260,
-                initialRadius: 18,
-                maxRadius: 46,
-                spreadRate: 4.2
-              }
-            ]
-          }
+        spreadInterval: 1.65,
+        spreadPerStep: 2,
+        maxCells: 72,
+        smokeBlockThreshold: 0.34,
+        smokeToFireTime: 3.6,
+        seeds: [
+          { x: 375, y: 345, type: "fire" },
+          { x: 765, y: 210, type: "fire" },
+          { x: 555, y: 225, type: "smoke" }
         ]
       },
       responderSpawn: { x: 480, y: 160 }

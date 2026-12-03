@@ -1,7 +1,7 @@
 /**
  * js/game.js
  * Core game state architecture, fixed-camera HTML5 Canvas rendering,
- * pointer coordinate mapping, and Phase 4 hazard + evacuation orchestration
+ * pointer coordinate mapping, and Phase 3 evacuation orchestration
  * for Building Evacuation (G0990).
  */
 (function (global) {
@@ -21,8 +21,8 @@
       this.canvas = options.canvas;
       this.ctx = this.canvas ? this.canvas.getContext("2d") : null;
       this.levelManager = options.levelManager;
-      this.hazardManager = options.hazardManager || null;
       this.playerManager = options.playerManager;
+      this.hazardSystem = options.hazardSystem || null;
       this.onStateChange = typeof options.onStateChange === "function" ? options.onStateChange : null;
       this.onHudUpdate = typeof options.onHudUpdate === "function" ? options.onHudUpdate : null;
 
@@ -33,7 +33,6 @@
       this.rafId = null;
       this.lastFrameTime = 0;
       this.pulsePhase = 0;
-      this.lastHazardSignature = "";
 
       this.clickRipples = [];
       this.blockedNotices = [];
@@ -90,11 +89,6 @@
 
     emitHudUpdate() {
       if (this.onHudUpdate && this.playerManager) {
-        const hazardSummary = this.hazardManager
-          ? this.hazardManager.getSummary()
-          : { total: 0, fireCount: 0, smokeCount: 0, spreadingCount: 0, stateLabel: "NONE" };
-
-        this.lastHazardSignature = `${hazardSummary.total}:${hazardSummary.stateLabel}`;
         this.onHudUpdate({
           state: this.state,
           level: this.levelManager.getCurrentLevel(),
@@ -102,7 +96,7 @@
           selectedUnits: this.playerManager.getSelectedUnits(),
           activeUnits: this.playerManager.getActiveUnits(),
           stats: this.playerManager.getStats(),
-          hazards: hazardSummary,
+          hazardStats: this.hazardSystem ? this.hazardSystem.getStats() : null,
           selectAllMode: this.playerManager.isSelectAllMode()
         });
       }
@@ -116,11 +110,14 @@
       this.exitNotices = [];
       this.evacFlashes = [];
 
-      if (this.hazardManager) {
-        this.hazardManager.initForLevel(level);
+      if (this.hazardSystem) {
+        this.hazardSystem.resetForLevel(level);
       }
 
       if (this.playerManager) {
+        if (this.hazardSystem) {
+          this.playerManager.setHazardSystem(this.hazardSystem);
+        }
         this.playerManager.spawnForLevel(level);
       }
 
@@ -150,7 +147,7 @@
 
     /**
      * Converts client pointer coordinates to fixed-camera logical canvas space (960x540)
-     * and dispatches unit selection, exit assignment, hazard-aware pathfinding, or blocked feedback.
+     * and dispatches unit selection, exit assignment, pathfinding, or blocked-area feedback.
      */
     handleCanvasPointerDown(clientX, clientY, options) {
       if (!this.canvas || !this.playerManager || this.state !== GAME_STATES.ACTIVE) {
@@ -177,16 +174,16 @@
           life: 0.5,
           maxLife: 0.5
         });
-      } else if (result.type === "blocked") {
+      } else if (result.type === "blocked" || result.type === "danger" || result.type === "route_blocked") {
         const label =
-          result.reason === "hazard"
-            ? "DANGER ZONE"
-            : result.reason === "route_blocked"
+          result.type === "danger"
+            ? "DANGER!"
+            : result.type === "route_blocked"
             ? "ROUTE BLOCKED"
             : "BLOCKED";
         this.blockedNotices.push({
-          x,
-          y,
+          x: result.x || x,
+          y: result.y || y,
           label,
           life: 0.85,
           maxLife: 0.85
@@ -210,6 +207,17 @@
           color: "#4ade80",
           life: 0.55,
           maxLife: 0.55
+        });
+      } else if (result.type === "route_blocked") {
+        const active = this.playerManager.getTargetedUnits(options && options.commandAll);
+        active.forEach((u) => {
+          this.blockedNotices.push({
+            x: u.x,
+            y: u.y - 18,
+            label: "ROUTE BLOCKED",
+            life: 0.9,
+            maxLife: 0.9
+          });
         });
       }
       this.emitHudUpdate();
@@ -272,13 +280,7 @@
         .filter((r) => r.life > 0);
 
       this.blockedNotices = this.blockedNotices
-        .map((b) => ({
-          x: b.x,
-          y: b.y,
-          label: b.label,
-          life: b.life - dt,
-          maxLife: b.maxLife
-        }))
+        .map((b) => ({ x: b.x, y: b.y, label: b.label, life: b.life - dt, maxLife: b.maxLife }))
         .filter((b) => b.life > 0);
 
       this.evacFlashes = this.evacFlashes
@@ -295,55 +297,54 @@
         }))
         .filter((n) => n.life > 0);
 
-      if (this.state === GAME_STATES.ACTIVE) {
-        if (this.hazardManager) {
-          this.hazardManager.update(dt);
+      if (this.state === GAME_STATES.ACTIVE && this.playerManager) {
+        const level = this.levelManager.getCurrentLevel();
+        const prevSelectedCount = this.playerManager.getSelectedUnits().length;
+        let evacuatedThisFrame = false;
+        let hazardsChanged = false;
+
+        if (this.hazardSystem) {
+          hazardsChanged = this.hazardSystem.update(dt);
+          if (hazardsChanged) {
+            this.playerManager.rerouteForHazards(level, {
+              onRouteBlocked: (unit) => {
+                this.blockedNotices.push({
+                  x: unit.x,
+                  y: unit.y - 18,
+                  label: "ROUTE BLOCKED",
+                  life: 0.95,
+                  maxLife: 0.95
+                });
+              }
+            });
+          }
         }
 
-        if (this.playerManager) {
-          const level = this.levelManager.getCurrentLevel();
-          const prevSelectedCount = this.playerManager.getSelectedUnits().length;
-          let evacuatedThisFrame = false;
-
-          this.playerManager.update(dt, level, this.logicalSize, {
-            onUnitExited: (unit, exit) => {
-              evacuatedThisFrame = true;
-              const cx = exit.x + exit.w / 2;
-              const cy = exit.y + exit.h / 2;
-              this.evacFlashes.push({ x: cx, y: cy, life: 0.7, maxLife: 0.7 });
-              this.exitNotices.push({
-                x: cx,
-                y: cy,
-                text: `${unit.label} EVACUATED`,
-                life: 1.5,
-                maxLife: 1.5
-              });
-            },
-            onRouteBlocked: (unit) => {
-              this.blockedNotices.push({
-                x: unit.x,
-                y: unit.y - 18,
-                label: "ROUTE BLOCKED",
-                life: 1.0,
-                maxLife: 1.0
-              });
-            }
-          });
-
-          const remaining = this.playerManager.getActiveUnits();
-          if (remaining.length === 0) {
-            this.setState(GAME_STATES.COMPLETE);
-          } else {
-            const hazardSummary = this.hazardManager ? this.hazardManager.getSummary() : null;
-            const hazardSig = hazardSummary ? `${hazardSummary.total}:${hazardSummary.stateLabel}` : "";
-            if (
-              evacuatedThisFrame ||
-              this.playerManager.getSelectedUnits().length !== prevSelectedCount ||
-              hazardSig !== this.lastHazardSignature
-            ) {
-              this.emitHudUpdate();
-            }
+        this.playerManager.update(dt, level, this.logicalSize, {
+          onUnitExited: (unit, exit) => {
+            evacuatedThisFrame = true;
+            const cx = exit.x + exit.w / 2;
+            const cy = exit.y + exit.h / 2;
+            this.evacFlashes.push({ x: cx, y: cy, life: 0.7, maxLife: 0.7 });
+            this.exitNotices.push({
+              x: cx,
+              y: cy,
+              text: `${unit.label} EVACUATED`,
+              life: 1.5,
+              maxLife: 1.5
+            });
           }
+        });
+
+        const remaining = this.playerManager.getActiveUnits();
+        if (remaining.length === 0) {
+          this.setState(GAME_STATES.COMPLETE);
+        } else if (
+          evacuatedThisFrame ||
+          hazardsChanged ||
+          this.playerManager.getSelectedUnits().length !== prevSelectedCount
+        ) {
+          this.emitHudUpdate();
         }
       }
     }
@@ -369,25 +370,25 @@
         highlightedExitIds
       });
 
-      // 2. Dynamic fire & smoke hazard danger zones
-      if (this.hazardManager) {
-        this.hazardManager.render(this.ctx);
+      // 2. Spreading smoke and fire hazards
+      if (this.hazardSystem) {
+        this.hazardSystem.render(this.ctx);
       }
 
       // 3. Click ripples & evacuation exit flashes
       this.renderClickRipples();
       this.renderEvacFlashes();
 
-      // 4. Player-controlled evacuation units & smoothed waypoint paths
+      // 3. Player-controlled evacuation units & smoothed waypoint paths
       if (this.playerManager) {
         this.playerManager.render(this.ctx, this.pulsePhase);
       }
 
-      // 5. Floating evacuation & blocked feedback labels
+      // 4. Floating evacuation & blocked feedback labels
       this.renderExitNotices();
       this.renderBlockedNotices();
 
-      // 6. Fixed tactical frame & sector clear overlay
+      // 5. Fixed tactical frame & sector clear overlay
       this.renderCanvasOverlay(level, width, height);
     }
 
@@ -433,9 +434,6 @@
 
       this.blockedNotices.forEach((b) => {
         const alpha = Math.min(1, b.life / (b.maxLife * 0.5));
-        const text = b.label || "BLOCKED";
-        const boxW = Math.max(66, text.length * 7 + 14);
-
         ctx.strokeStyle = `rgba(230, 57, 70, ${alpha.toFixed(2)})`;
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -445,10 +443,12 @@
         ctx.lineTo(b.x - 6, b.y + 6);
         ctx.stroke();
 
+        const text = b.label || "BLOCKED";
+        const boxW = Math.max(64, text.length * 7 + 14);
         ctx.fillStyle = `rgba(12, 15, 19, ${(alpha * 0.92).toFixed(2)})`;
-        ctx.fillRect(b.x - boxW / 2, b.y - 25, boxW, 17);
+        ctx.fillRect(b.x - boxW / 2, b.y - 24, boxW, 16);
         ctx.fillStyle = `rgba(255, 77, 90, ${alpha.toFixed(2)})`;
-        ctx.fillText(text, b.x, b.y - 16.5);
+        ctx.fillText(text, b.x, b.y - 16);
       });
       ctx.restore();
     }
