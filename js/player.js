@@ -905,20 +905,20 @@
       return obstacles.some((obs) => pointInRect(x, y, obs));
     }
 
-    findExitAt(level, x, y) {
+    findExitAt(level, x, y, isTouch) {
       if (this.levelManager && typeof this.levelManager.getExitAtPoint === "function") {
-        return this.levelManager.getExitAtPoint(level, x, y);
+        return this.levelManager.getExitAtPoint(level, x, y, isTouch ? 16 : 6);
       }
       const exits = Array.isArray(level.exits) ? level.exits : [];
       return exits.find((ex) => pointInRect(x, y, ex)) || null;
     }
 
     /**
-     * Handles mouse click in logical canvas coordinates (960x540).
+     * Handles mouse click or touch tap in logical canvas coordinates (960x540).
      * Supports unit selection, exit assignment, wall-aware pathfinding, and blocked-area rejection.
      */
     handleCanvasClick(x, y, level, options) {
-      const opts = Object.assign({ commandAll: false }, options);
+      const opts = Object.assign({ commandAll: false, isTouch: false }, options);
       const active = this.getActiveUnits();
       if (active.length === 0) {
         return { type: "none" };
@@ -928,12 +928,14 @@
         this.refreshNavigation(level);
       }
 
-      // 1. Click on an active character selects that character
+      // 1. Click/Tap on an active character selects that character (generous touch hit target)
       if (!opts.commandAll) {
+        const soleSelected = !this.selectAllMode && this.getSelectedUnits().length === 1;
         for (let i = active.length - 1; i >= 0; i--) {
           const unit = active[i];
+          const hitPad = opts.isTouch && !(soleSelected && unit.selected) ? 24 : 10;
           const dist = Math.hypot(x - unit.x, y - unit.y);
-          if (dist <= unit.radius + 10) {
+          if (dist <= unit.radius + hitPad) {
             this.selectUnitById(unit.id);
             return { type: "selected", unit };
           }
@@ -951,7 +953,7 @@
       }
 
       // 2. Check if user clicked directly on a green EXIT zone
-      const clickedExit = level ? this.findExitAt(level, x, y) : null;
+      const clickedExit = level ? this.findExitAt(level, x, y, opts.isTouch) : null;
       if (clickedExit) {
         const exitCenterX = clickedExit.x + clickedExit.w / 2;
         const exitCenterY = clickedExit.y + clickedExit.h / 2;

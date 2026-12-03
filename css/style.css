@@ -57,6 +57,8 @@ body {
   font-family: var(--font-sans);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .app-shell {
@@ -368,6 +370,9 @@ body {
   letter-spacing: 0.04em;
   position: relative;
   overflow: visible;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
   transition:
     transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 0.18s ease,
@@ -1224,6 +1229,9 @@ body {
   font-size: 0.72rem;
   font-weight: 700;
   cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
   transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
 }
 
@@ -1314,6 +1322,7 @@ body {
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-panel);
   position: relative;
+  touch-action: none;
 }
 
 #game-canvas {
@@ -1323,6 +1332,10 @@ body {
   border-radius: var(--radius-sm);
   background: var(--bg-charcoal-950);
   cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 /* Victory & Game Over Overlay */
@@ -1513,19 +1526,53 @@ body {
   }
 }
 
+@media (max-width: 760px) {
+  .endgame-overlay {
+    position: fixed;
+    inset: 0;
+    padding: 16px;
+    border-radius: 0;
+    overflow-y: auto;
+    z-index: 50;
+  }
+
+  .endgame-card {
+    max-width: 440px;
+    padding: 20px 16px;
+  }
+}
+
 @media (max-width: 640px) {
   [data-tooltip]::after {
     display: none;
   }
 
   .screen {
-    padding: 14px 14px 20px;
-    gap: 14px;
+    padding: 12px 12px 18px;
+    gap: 12px;
   }
 
   .command-bar,
   .hud-bar {
     padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .hud-bar__left,
+  .hud-bar__right {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .btn--hud {
+    min-height: 36px;
+    padding: 7px 11px;
+  }
+
+  .unit-chip {
+    min-height: 32px;
+    padding: 6px 12px;
+    font-size: 0.76rem;
   }
 
   .hero-panel,
@@ -1548,12 +1595,46 @@ body {
   }
 
   .hud-telemetry-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .hud-stat-card {
+    padding: 8px 10px;
+  }
+
+  .hud-stat-card:nth-child(1),
+  .hud-stat-card:nth-child(2) {
+    grid-column: span 3;
+  }
+
+  .hud-stat-card:nth-child(3),
+  .hud-stat-card:nth-child(4),
+  .hud-stat-card:nth-child(5) {
+    grid-column: span 2;
+  }
+
+  .hud-stat-card--hazard {
+    grid-column: 1 / -1;
+  }
+
+  .hud-stat-card__value {
+    font-size: 1rem;
+  }
+
+  .canvas-frame {
+    padding: 5px;
   }
 
   .btn--primary,
   .btn--nav {
     width: 100%;
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .canvas-frame {
+    max-width: min(1060px, calc((100vh - 120px) * 16 / 9));
   }
 }
 

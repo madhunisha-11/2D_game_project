@@ -321,12 +321,13 @@
       return walls.concat(blocked);
     }
 
-    getExitAtPoint(level, x, y) {
+    getExitAtPoint(level, x, y, pad) {
       const exits = Array.isArray(level.exits) ? level.exits : [];
+      const margin = typeof pad === "number" ? pad : 6;
       for (let i = 0; i < exits.length; i++) {
         const ex = exits[i];
-        // Slight padding makes clicking exit edges effortless
-        if (pointInRect(x, y, { x: ex.x - 6, y: ex.y - 6, w: ex.w + 12, h: ex.h + 12 })) {
+        // Slight padding makes clicking/tapping exit edges effortless
+        if (pointInRect(x, y, { x: ex.x - margin, y: ex.y - margin, w: ex.w + margin * 2, h: ex.h + margin * 2 })) {
           return ex;
         }
       }

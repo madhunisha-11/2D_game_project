@@ -698,17 +698,63 @@
       });
     }
 
-    // Canvas Mouse-Click Controls
+    // Canvas Pointer & Touch Controls
     if (gameCanvas) {
+      let lastPointerHandledAt = 0;
+      let lastTouchHandledAt = 0;
+
       gameCanvas.addEventListener("pointerdown", function (event) {
+        const isTouch = event.pointerType === "touch";
         const isRightClick = event.button === 2;
-        if (event.button !== 0 && !isRightClick) {
+        if (!isTouch && event.button !== 0 && !isRightClick) {
           return;
         }
+        if (isTouch) {
+          if (event.cancelable) {
+            event.preventDefault();
+          }
+          if (Date.now() - lastTouchHandledAt < 350) {
+            return;
+          }
+        }
+        lastPointerHandledAt = Date.now();
         game.handleCanvasPointerDown(event.clientX, event.clientY, {
-          commandAll: isRightClick || event.shiftKey
+          commandAll: isRightClick || event.shiftKey,
+          isTouch: isTouch
         });
       });
+
+      gameCanvas.addEventListener(
+        "touchstart",
+        function (event) {
+          if (event.cancelable) {
+            event.preventDefault();
+          }
+          // Deduplicate if pointerdown already handled this touch interaction
+          if (Date.now() - lastPointerHandledAt < 350) {
+            return;
+          }
+          const touch = event.changedTouches && event.changedTouches[0];
+          if (touch) {
+            lastTouchHandledAt = Date.now();
+            game.handleCanvasPointerDown(touch.clientX, touch.clientY, {
+              commandAll: false,
+              isTouch: true
+            });
+          }
+        },
+        { passive: false }
+      );
+
+      gameCanvas.addEventListener(
+        "touchmove",
+        function (event) {
+          if (event.cancelable) {
+            event.preventDefault();
+          }
+        },
+        { passive: false }
+      );
 
       gameCanvas.addEventListener("contextmenu", function (event) {
         event.preventDefault();
@@ -812,13 +858,15 @@
       }
     });
 
-    window.addEventListener("resize", function () {
+    function handleViewportChange() {
       game.configureCanvas();
       const st = game.getState();
       if (st !== NS.GAME_STATES.LANDING && st !== NS.GAME_STATES.LEVEL_SELECT) {
         game.render();
       }
-    });
+    }
+    window.addEventListener("resize", handleViewportChange);
+    window.addEventListener("orientationchange", handleViewportChange);
 
     // Boot Sequence
     renderLevelPreviews();
