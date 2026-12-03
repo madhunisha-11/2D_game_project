@@ -120,7 +120,7 @@
         });
       });
 
-      this.gridDirty = false;
+      this.gridDirty = true;
     }
 
     setPatternOverride(patternName) {
@@ -424,7 +424,8 @@
     }
 
     /**
-     * Renders clean, lightweight smoke and fire animations without visual clutter.
+     * Renders billowing smoke clouds, heating precursors, flickering flame tongues,
+     * and rising ember sparks while keeping 60fps Canvas performance smooth.
      */
     render(ctx) {
       if (this.cells.size === 0) {
@@ -434,52 +435,63 @@
       const t = this.animTime;
       ctx.save();
 
-      // Pass 1: Danger zone floor overlays & smoke clouds
+      // Pass 1: Danger zone floor overlays & multi-puff drifting smoke clouds
       this.cells.forEach((cell) => {
         if (cell.isImpassable()) {
+          const borderPulse = 0.35 + 0.15 * Math.sin(t * 4.5 + cell.seed);
           ctx.fillStyle =
             cell.type === HAZARD_TYPES.FIRE
-              ? "rgba(230, 57, 70, 0.22)"
-              : "rgba(100, 116, 139, 0.22)";
+              ? "rgba(230, 57, 70, 0.24)"
+              : "rgba(100, 116, 139, 0.24)";
           ctx.fillRect(cell.x, cell.y, cell.w, cell.h);
 
           ctx.strokeStyle =
             cell.type === HAZARD_TYPES.FIRE
-              ? "rgba(239, 68, 68, 0.45)"
-              : "rgba(245, 158, 11, 0.35)";
+              ? `rgba(239, 68, 68, ${(borderPulse + 0.1).toFixed(2)})`
+              : `rgba(245, 158, 11, ${borderPulse.toFixed(2)})`;
           ctx.lineWidth = 1;
           ctx.strokeRect(cell.x + 0.5, cell.y + 0.5, cell.w - 1, cell.h - 1);
         }
 
-        // Multi-puff drifting rising smoke plume
-        const driftX = Math.sin(t * 2.1 + cell.seed) * 4.2;
-        const driftY = Math.cos(t * 1.7 + cell.seed * 0.7) * 2.8 - ((t * 4 + cell.seed) % 6) * 0.35;
+        // Pre-ignition heat shimmer under mature smoke
+        if (cell.type === HAZARD_TYPES.SMOKE && cell.age > cell.smokeToFireTime * 0.55) {
+          const heatAlpha = 0.12 + 0.1 * Math.sin(t * 6 + cell.seed);
+          ctx.fillStyle = `rgba(249, 115, 22, ${heatAlpha.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(cell.cx, cell.cy, 9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Layered billowing smoke puffs
+        const driftX = Math.sin(t * 1.9 + cell.seed) * 4.2;
+        const driftY = Math.cos(t * 1.5 + cell.seed * 0.7) * 3.0;
+        const swirlR = Math.sin(t * 2.3 + cell.seed) * 1.4;
         const smokeAlpha =
           cell.type === HAZARD_TYPES.SMOKE
             ? 0.26 + cell.intensity * 0.42
-            : 0.22;
+            : 0.2;
         const smokeR =
           cell.type === HAZARD_TYPES.SMOKE
-            ? 8 + cell.intensity * 7
-            : 12;
+            ? 8 + cell.intensity * 7 + swirlR
+            : 12 + swirlR * 0.7;
 
         ctx.fillStyle = `rgba(148, 163, 184, ${smokeAlpha.toFixed(2)})`;
         ctx.beginPath();
-        ctx.arc(cell.cx + driftX, cell.cy + driftY, smokeR, 0, Math.PI * 2);
-        ctx.arc(cell.cx - driftX * 0.75, cell.cy - driftY * 0.5, smokeR * 0.72, 0, Math.PI * 2);
-        ctx.arc(cell.cx + driftY * 0.4, cell.cy - 4 + driftX * 0.3, smokeR * 0.56, 0, Math.PI * 2);
+        ctx.arc(cell.cx + driftX, cell.cy + driftY, Math.max(4, smokeR), 0, Math.PI * 2);
+        ctx.arc(cell.cx - driftX * 0.75, cell.cy - driftY * 0.8, Math.max(3, smokeR * 0.76), 0, Math.PI * 2);
+        ctx.arc(cell.cx + driftY * 0.5, cell.cy - 4 + driftX * 0.4, Math.max(3, smokeR * 0.62), 0, Math.PI * 2);
         ctx.fill();
       });
 
-      // Pass 2: Active fire cores, flickering flame tongues & rising embers
+      // Pass 2: Active fire cores, curved flickering flames & rising ember sparks
       this.cells.forEach((cell) => {
         if (cell.type !== HAZARD_TYPES.FIRE) {
           return;
         }
 
-        const flicker = Math.sin(t * 9.5 + cell.seed) * 2.0;
-        const swayX = Math.cos(t * 6.8 + cell.seed) * 1.8;
-        const outerR = 9 + cell.intensity * 4.5 + flicker * 0.6;
+        const flicker = Math.sin(t * 9.0 + cell.seed) * 2.0;
+        const swayX = Math.cos(t * 6.5 + cell.seed) * 2.4;
+        const outerR = 9 + cell.intensity * 4.5 + flicker * 0.55;
 
         // Warm ember halo
         ctx.fillStyle = "rgba(249, 115, 22, 0.28)";
@@ -487,37 +499,36 @@
         ctx.arc(cell.cx, cell.cy, outerR + 4.5, 0, Math.PI * 2);
         ctx.fill();
 
-        // Outer flame base + flickering tip
+        // Outer flame tongue
         ctx.fillStyle = "#ef4444";
         ctx.beginPath();
-        ctx.arc(cell.cx + swayX * 0.4, cell.cy + 1, outerR, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(cell.cx - outerR * 0.72, cell.cy);
-        ctx.quadraticCurveTo(cell.cx + swayX, cell.cy - outerR * 1.55, cell.cx + outerR * 0.72, cell.cy);
+        ctx.moveTo(cell.cx - outerR * 0.85, cell.cy + outerR * 0.55);
+        ctx.quadraticCurveTo(cell.cx - outerR, cell.cy - outerR * 0.2, cell.cx + swayX, cell.cy - outerR * 1.18);
+        ctx.quadraticCurveTo(cell.cx + outerR, cell.cy - outerR * 0.2, cell.cx + outerR * 0.85, cell.cy + outerR * 0.55);
+        ctx.arc(cell.cx, cell.cy + outerR * 0.2, outerR * 0.85, 0, Math.PI, false);
         ctx.fill();
 
-        // Mid flame
+        // Mid flame tongue
         ctx.fillStyle = "#f97316";
         ctx.beginPath();
-        ctx.arc(cell.cx - swayX * 0.4, cell.cy - 1, outerR * 0.68, 0, Math.PI * 2);
+        ctx.arc(cell.cx - swayX * 0.35, cell.cy - 0.5, outerR * 0.66, 0, Math.PI * 2);
         ctx.fill();
 
         // Hot core
         ctx.fillStyle = "#fde047";
         ctx.beginPath();
-        ctx.arc(cell.cx, cell.cy - 2, Math.max(3, outerR * 0.34), 0, Math.PI * 2);
+        ctx.arc(cell.cx + swayX * 0.2, cell.cy - 1.5, Math.max(3, outerR * 0.34), 0, Math.PI * 2);
         ctx.fill();
 
-        // Lightweight rising ember sparks
+        // Two subtle rising ember sparks
         for (let s = 0; s < 2; s++) {
-          const cycle = (t * 1.4 + cell.seed * 0.13 + s * 0.5) % 1;
-          const ex = cell.cx + Math.sin(t * 5 + cell.seed + s * 2.3) * 6;
-          const ey = cell.cy - 4 - cycle * 14;
-          const eAlpha = (1 - cycle) * 0.85;
-          ctx.fillStyle = `rgba(253, 224, 71, ${eAlpha.toFixed(2)})`;
+          const sparkPhase = (t * 1.4 + cell.seed * 0.13 + s * 0.5) % 1;
+          const sx = cell.cx + Math.sin(t * 4 + cell.seed + s * 2) * 5;
+          const sy = cell.cy - sparkPhase * 15;
+          const sAlpha = (1 - sparkPhase) * 0.85;
+          ctx.fillStyle = `rgba(253, 224, 71, ${sAlpha.toFixed(2)})`;
           ctx.beginPath();
-          ctx.arc(ex, ey, 1.6, 0, Math.PI * 2);
+          ctx.arc(sx, sy, 1.4, 0, Math.PI * 2);
           ctx.fill();
         }
       });

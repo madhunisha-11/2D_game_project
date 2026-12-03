@@ -81,29 +81,7 @@ body {
   background-size: auto, auto, 36px 36px, 36px 36px;
 }
 
-/* Screen Visibility & Smooth Transitions */
-@keyframes screenFadeSlide {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes modalReveal {
-  from {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
+/* Screen Visibility */
 .screen {
   position: relative;
   z-index: 1;
@@ -117,11 +95,64 @@ body {
 }
 
 .screen:not([hidden]) {
-  animation: screenFadeSlide 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: screenEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .screen[hidden] {
   display: none;
+}
+
+@keyframes screenEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes overlayFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cardPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes pulseBeacon {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+}
+
+@keyframes pulseCriticalCard {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(230, 57, 70, 0.32);
+  }
+  50% {
+    box-shadow: 0 0 18px 0 rgba(230, 57, 70, 0.42);
+  }
 }
 
 /* ==========================================================================
@@ -213,6 +244,7 @@ body {
 .status-dot--green {
   background: var(--safety-green);
   box-shadow: 0 0 10px var(--safety-green);
+  animation: pulseBeacon 1.9s ease-in-out infinite;
 }
 
 .status-label {
@@ -315,15 +347,18 @@ body {
   font-family: var(--font-sans);
   font-weight: 700;
   letter-spacing: 0.04em;
-  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
-}
-
-.btn:hover:not(:disabled) {
-  transform: translateY(-2px);
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.18s ease,
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease;
 }
 
 .btn:active:not(:disabled) {
-  transform: translateY(0) scale(0.98);
+  transform: scale(0.98);
 }
 
 .btn:focus-visible {
@@ -341,7 +376,7 @@ body {
 
 .btn--primary:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 12px 30px rgba(34, 197, 94, 0.44);
+  box-shadow: 0 12px 28px rgba(34, 197, 94, 0.44);
   filter: brightness(1.06);
 }
 
@@ -366,9 +401,10 @@ body {
 }
 
 .btn--ghost:hover:not(:disabled) {
+  transform: translateY(-1px);
   background: rgba(230, 57, 70, 0.18);
   border-color: var(--emergency-red);
-  box-shadow: 0 6px 18px rgba(230, 57, 70, 0.22);
+  box-shadow: 0 6px 16px rgba(230, 57, 70, 0.18);
 }
 
 .selected-readout {
@@ -942,9 +978,11 @@ body {
   font-size: 0.72rem;
 }
 
-.btn--hud:hover {
+.btn--hud:hover:not(:disabled) {
+  transform: translateY(-1px);
   border-color: var(--safety-green);
   color: var(--safety-green-bright);
+  box-shadow: 0 4px 12px rgba(34, 197, 94, 0.16);
 }
 
 .btn--exit {
@@ -953,8 +991,9 @@ body {
   color: var(--safety-green-bright);
 }
 
-.btn--exit:hover {
+.btn--exit:hover:not(:disabled) {
   background: rgba(34, 197, 94, 0.28);
+  box-shadow: 0 5px 14px rgba(34, 197, 94, 0.25);
 }
 
 .btn--active {
@@ -969,10 +1008,22 @@ body {
   color: var(--safety-green-bright);
 }
 
+.btn--sound:hover:not(:disabled) {
+  border-color: var(--safety-green-bright);
+  background: rgba(34, 197, 94, 0.24);
+}
+
 .btn--muted {
   background: var(--emergency-red-soft);
   border-color: rgba(230, 57, 70, 0.45);
   color: var(--emergency-red-bright);
+}
+
+.btn--muted:hover:not(:disabled) {
+  border-color: var(--emergency-red-bright);
+  background: rgba(230, 57, 70, 0.24);
+  color: #fecaca;
+  box-shadow: 0 4px 12px rgba(230, 57, 70, 0.2);
 }
 
 /* Emergency Telemetry HUD Grid */
@@ -1014,6 +1065,7 @@ body {
 .hud-stat-card--critical {
   border-color: rgba(230, 57, 70, 0.78);
   background: rgba(230, 57, 70, 0.12);
+  animation: pulseCriticalCard 1.4s ease-in-out infinite;
 }
 
 .hud-stat-card__label {
@@ -1138,6 +1190,10 @@ body {
   border-radius: var(--radius-md);
 }
 
+.tutorial-banner:not([hidden]) {
+  animation: screenEnter 0.22s ease both;
+}
+
 .tutorial-banner[hidden] {
   display: none;
 }
@@ -1214,8 +1270,12 @@ body {
   z-index: 5;
 }
 
+.endgame-overlay:not([hidden]) {
+  animation: overlayFadeIn 0.22s ease both;
+}
+
 .endgame-overlay:not([hidden]) .endgame-card {
-  animation: modalReveal 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: cardPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .endgame-overlay[hidden] {
@@ -1370,20 +1430,6 @@ body {
 /* ==========================================================================
    Responsive Breakpoints
    ========================================================================== */
-@media (prefers-reduced-motion: reduce) {
-  .screen:not([hidden]),
-  .endgame-overlay:not([hidden]) .endgame-card {
-    animation: none;
-  }
-
-  .btn,
-  .level-card,
-  .level-select-card,
-  .unit-chip {
-    transition: none;
-  }
-}
-
 @media (max-width: 980px) {
   .hero-panel {
     grid-template-columns: 1fr;
@@ -1424,5 +1470,22 @@ body {
 
   .btn--primary {
     width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen:not([hidden]),
+  .endgame-overlay:not([hidden]),
+  .endgame-overlay:not([hidden]) .endgame-card,
+  .tutorial-banner:not([hidden]),
+  .status-dot--green,
+  .hud-stat-card--critical {
+    animation: none;
+  }
+
+  .btn,
+  .level-card,
+  .level-select-card {
+    transition: none;
   }
 }

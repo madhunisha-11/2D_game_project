@@ -559,6 +559,7 @@
           y: p.y + p.vy * dt,
           vx: p.vx * 0.94,
           vy: p.vy * 0.94,
+          color: p.color,
           life: p.life - dt,
           maxLife: p.maxLife
         }))
@@ -633,16 +634,17 @@
           const cx = exit.x + exit.w / 2;
           const cy = exit.y + exit.h / 2;
           this.evacFlashes.push({ x: cx, y: cy, life: 0.75, maxLife: 0.75 });
-          for (let p = 0; p < 6; p++) {
-            const ang = (p / 6) * Math.PI * 2;
-            const spd = 48 + (p % 2) * 24;
+          for (let p = 0; p < 10; p++) {
+            const ang = (p / 10) * Math.PI * 2;
+            const spd = 48 + (p % 3) * 22;
             this.evacParticles.push({
               x: cx,
               y: cy,
               vx: Math.cos(ang) * spd,
               vy: Math.sin(ang) * spd,
-              life: 0.6,
-              maxLife: 0.6
+              color: p % 2 === 0 ? "#4ade80" : "#86efac",
+              life: 0.65,
+              maxLife: 0.65
             });
           }
           this.exitNotices.push({
@@ -755,7 +757,7 @@
       this.evacFlashes.forEach((flash) => {
         const progress = 1 - flash.life / flash.maxLife;
         const radius = 14 + progress * 42;
-        const alpha = (1 - progress) * 0.75;
+        const alpha = (1 - progress) * 0.8;
         ctx.beginPath();
         ctx.arc(flash.x, flash.y, radius, 0, Math.PI * 2);
         ctx.strokeStyle = `rgba(74, 222, 128, ${alpha.toFixed(2)})`;
@@ -763,17 +765,18 @@
         ctx.stroke();
 
         ctx.beginPath();
-        ctx.arc(flash.x, flash.y, radius * 0.6, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(187, 247, 208, ${(alpha * 0.85).toFixed(2)})`;
-        ctx.lineWidth = 2;
+        ctx.arc(flash.x, flash.y, radius * 0.58, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(134, 239, 172, ${(alpha * 0.7).toFixed(2)})`;
+        ctx.lineWidth = 1.6;
         ctx.stroke();
       });
 
       this.evacParticles.forEach((p) => {
         const alpha = Math.max(0, p.life / p.maxLife);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = p.color;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 2.8, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(74, 222, 128, ${alpha.toFixed(2)})`;
+        ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
         ctx.fill();
       });
       ctx.restore();
@@ -831,10 +834,14 @@
       const ctx = this.ctx;
       ctx.save();
 
-      // Corner tactical brackets
+      // Corner tactical brackets with animated emergency beacon LEDs
       const pad = 14;
       const arm = 18;
-      ctx.strokeStyle = "rgba(230, 57, 70, 0.65)";
+      const hzSeverity = this.hazardSystem ? this.hazardSystem.getStats().severity : "LOW";
+      const isUrgent = hzSeverity === "HIGH" || this.timeRemaining <= 15;
+      const beaconPulse = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(this.pulsePhase * (isUrgent ? 3.2 : 1.5)));
+
+      ctx.strokeStyle = `rgba(230, 57, 70, ${(0.5 + beaconPulse * 0.4).toFixed(2)})`;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(pad, pad + arm);
@@ -850,6 +857,19 @@
       ctx.lineTo(width - pad, height - pad);
       ctx.lineTo(width - pad, height - pad - arm);
       ctx.stroke();
+
+      const corners = [
+        [pad, pad],
+        [width - pad, pad],
+        [pad, height - pad],
+        [width - pad, height - pad]
+      ];
+      ctx.fillStyle = `rgba(255, 77, 90, ${beaconPulse.toFixed(2)})`;
+      corners.forEach((pt) => {
+        ctx.beginPath();
+        ctx.arc(pt[0], pt[1], isUrgent ? 3.6 : 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      });
 
       // Subtle on-canvas tutorial pointer cues during Level 1 tutorial
       if (

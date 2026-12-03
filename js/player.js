@@ -564,10 +564,10 @@
         this.y += ny * step;
 
         const targetAngle = Math.atan2(ny, nx);
-        let diff = targetAngle - this.angle;
-        while (diff > Math.PI) diff -= Math.PI * 2;
-        while (diff < -Math.PI) diff += Math.PI * 2;
-        this.angle += diff * Math.min(1, dt * 14);
+        let angleDiff = targetAngle - this.angle;
+        while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+        while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+        this.angle += angleDiff * Math.min(1, dt * 16);
 
         remainingStep -= step;
         break;
@@ -575,11 +575,13 @@
 
       if (this.isMoving) {
         this.walkCycle = (this.walkCycle + dt * 12) % (Math.PI * 2);
+      } else {
+        this.walkCycle = 0;
       }
     }
 
     /**
-     * Renders smoothed waypoint path and destination marker.
+     * Renders animated dashed waypoint path and destination marker.
      */
     renderTargetIndicator(ctx, pulsePhase) {
       if (this.evacuated || this.waypoints.length === 0) {
@@ -591,13 +593,13 @@
 
       ctx.save();
       ctx.strokeStyle = isExitRoute
-        ? "rgba(74, 222, 128, 0.72)"
+        ? "rgba(74, 222, 128, 0.78)"
         : this.selected
-        ? "rgba(56, 189, 248, 0.65)"
-        : "rgba(148, 163, 184, 0.32)";
-      ctx.lineWidth = isExitRoute || this.selected ? 2 : 1.4;
+        ? "rgba(56, 189, 248, 0.7)"
+        : "rgba(148, 163, 184, 0.35)";
+      ctx.lineWidth = isExitRoute || this.selected ? 2.2 : 1.5;
       ctx.setLineDash([6, 5]);
-      ctx.lineDashOffset = -(pulsePhase || 0) * 18;
+      ctx.lineDashOffset = -(pulsePhase || 0) * 14;
       ctx.beginPath();
       ctx.moveTo(this.x, this.y);
       for (let i = 0; i < this.waypoints.length; i++) {
@@ -607,7 +609,7 @@
       ctx.setLineDash([]);
       ctx.lineDashOffset = 0;
 
-      const ringR = 6 + 2 * Math.sin(pulsePhase * 2);
+      const ringR = 6 + 2.2 * Math.sin((pulsePhase || 0) * 2.4);
       ctx.beginPath();
       ctx.arc(finalPt.x, finalPt.y, ringR, 0, Math.PI * 2);
       ctx.strokeStyle = isExitRoute ? "#4ade80" : this.selected ? "#38bdf8" : "#94a3b8";
@@ -615,15 +617,15 @@
       ctx.stroke();
 
       ctx.beginPath();
-      ctx.arc(finalPt.x, finalPt.y, 2.6, 0, Math.PI * 2);
+      ctx.arc(finalPt.x, finalPt.y, 2.8, 0, Math.PI * 2);
       ctx.fillStyle = isExitRoute ? "#4ade80" : this.selected ? "#38bdf8" : "#cbd5e1";
       ctx.fill();
       ctx.restore();
     }
 
     /**
-     * Renders the top-down character sprite with vest, shoulders, head, facing direction,
-     * walking stride animation, selection ring, and ID badge.
+     * Renders the top-down character sprite with smooth walking sway/bob, stride feet,
+     * safety vest, directional visor, pulsing selection halo, and ID badge.
      */
     render(ctx, pulsePhase) {
       if (this.evacuated) {
@@ -632,42 +634,49 @@
 
       const phase = pulsePhase || 0;
       const stride = this.isMoving ? Math.sin(this.walkCycle) * 3.6 : 0;
-      const bodyBob = this.isMoving ? Math.abs(Math.sin(this.walkCycle)) * 0.06 : 0;
-      const shoulderSway = this.isMoving ? Math.sin(this.walkCycle) * 0.12 : 0;
+      const torsoSway = this.isMoving ? Math.sin(this.walkCycle) * 0.09 : 0;
+      const headBob = this.isMoving ? Math.abs(Math.sin(this.walkCycle)) * 0.9 : Math.sin(phase * 1.5) * 0.25;
 
       ctx.save();
 
       // Selection halo for active player-controlled unit(s)
       if (this.selected) {
-        const haloRadius = this.radius + 6 + Math.sin(phase * 2.2) * 1.6;
+        const haloRadius = this.radius + 6 + Math.sin(phase * 2.5) * 1.6;
+        ctx.save();
         ctx.beginPath();
         ctx.arc(this.x, this.y, haloRadius, 0, Math.PI * 2);
         ctx.strokeStyle = "#4ade80";
         ctx.lineWidth = 2;
         ctx.setLineDash([5, 3]);
-        ctx.lineDashOffset = -phase * 10;
+        ctx.lineDashOffset = -phase * 8;
         ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.lineDashOffset = 0;
+        ctx.restore();
       }
 
-      // Ground shadow
+      // Ground shadow (subtly compresses during stride)
       ctx.beginPath();
-      ctx.ellipse(this.x, this.y + 3, this.radius * 0.92, this.radius * 0.72, 0, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(0, 0, 0, 0.38)";
+      ctx.ellipse(
+        this.x,
+        this.y + 3.2,
+        this.radius * (this.isMoving ? 0.95 : 0.9),
+        this.radius * 0.72,
+        0,
+        0,
+        Math.PI * 2
+      );
+      ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
       ctx.fill();
 
-      // Oriented character body
+      // Oriented character body with subtle walking sway
       ctx.save();
-      ctx.translate(this.x, this.y - (this.isMoving ? Math.abs(Math.sin(this.walkCycle)) * 1.4 : 0));
-      ctx.rotate(this.angle + shoulderSway);
-      ctx.scale(1 + bodyBob, 1 - bodyBob * 0.4);
+      ctx.translate(this.x, this.y);
+      ctx.rotate(this.angle + torsoSway);
 
       // Stride feet
       ctx.fillStyle = "#0f172a";
       ctx.beginPath();
-      ctx.arc(stride, -5.5, 3.6, 0, Math.PI * 2);
-      ctx.arc(-stride, 5.5, 3.6, 0, Math.PI * 2);
+      ctx.arc(stride, -5.8, 3.6, 0, Math.PI * 2);
+      ctx.arc(-stride, 5.8, 3.6, 0, Math.PI * 2);
       ctx.fill();
 
       // Shoulders / safety jacket
@@ -680,7 +689,7 @@
       ctx.stroke();
 
       // Hi-vis reflective shoulder stripe
-      ctx.strokeStyle = "rgba(241, 245, 249, 0.8)";
+      ctx.strokeStyle = "rgba(241, 245, 249, 0.85)";
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(-2, -this.radius * 0.65);
@@ -689,7 +698,7 @@
 
       // Head + directional visor facing forward (+X in rotated frame)
       ctx.beginPath();
-      ctx.arc(2.2, 0, 6.2, 0, Math.PI * 2);
+      ctx.arc(2.2 + headBob * 0.5, 0, 6.2, 0, Math.PI * 2);
       ctx.fillStyle = "#f1f5f9";
       ctx.fill();
       ctx.strokeStyle = "#1e293b";
@@ -698,7 +707,7 @@
 
       // Directional facing dot/visor
       ctx.beginPath();
-      ctx.arc(6.0, 0, 2.2, 0, Math.PI * 2);
+      ctx.arc(6.0 + headBob * 0.5, 0, 2.2, 0, Math.PI * 2);
       ctx.fillStyle = "#0f172a";
       ctx.fill();
 
