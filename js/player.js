@@ -688,11 +688,17 @@
       ctx.translate(this.x, this.y);
       ctx.rotate(this.angle + torsoSway);
 
-      // Stride feet
+      // Stride feet & counter-swinging arms
       ctx.fillStyle = "#0f172a";
       ctx.beginPath();
       ctx.arc(stride, -5.8, 3.6, 0, Math.PI * 2);
       ctx.arc(-stride, 5.8, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#cbd5e1";
+      ctx.beginPath();
+      ctx.arc(-stride * 0.65, -(this.radius * 0.88), 2.3, 0, Math.PI * 2);
+      ctx.arc(stride * 0.65, this.radius * 0.88, 2.3, 0, Math.PI * 2);
       ctx.fill();
 
       // Shoulders / safety jacket
@@ -705,7 +711,7 @@
       ctx.stroke();
 
       // Hi-vis reflective shoulder stripe
-      ctx.strokeStyle = "rgba(241, 245, 249, 0.85)";
+      ctx.strokeStyle = "rgba(241, 245, 249, 0.88)";
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(-2, -this.radius * 0.65);
@@ -715,13 +721,13 @@
       // Head + directional visor facing forward (+X in rotated frame)
       ctx.beginPath();
       ctx.arc(2.2 + headBob * 0.5, 0, 6.2, 0, Math.PI * 2);
-      ctx.fillStyle = "#f1f5f9";
+      ctx.fillStyle = "#f8fafc";
       ctx.fill();
       ctx.strokeStyle = "#1e293b";
       ctx.lineWidth = 1.4;
       ctx.stroke();
 
-      // Directional facing dot/visor
+      // Directional facing visor
       ctx.beginPath();
       ctx.arc(6.0 + headBob * 0.5, 0, 2.2, 0, Math.PI * 2);
       ctx.fillStyle = "#0f172a";
@@ -729,12 +735,20 @@
 
       ctx.restore();
 
-      // Unit ID pill below character
-      ctx.fillStyle = this.selected ? "#4ade80" : "#cbd5e1";
-      ctx.font = "700 10px Consolas, monospace";
+      // High-contrast Unit ID pill below character
+      const tagW = Math.max(22, this.label.length * 7 + 8);
+      const tagY = this.y + this.radius + 5;
+      ctx.fillStyle = "rgba(12, 15, 19, 0.88)";
+      ctx.fillRect(this.x - tagW / 2, tagY, tagW, 13);
+      ctx.strokeStyle = this.selected ? "rgba(74, 222, 128, 0.85)" : "rgba(148, 163, 184, 0.35)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(this.x - tagW / 2, tagY, tagW, 13);
+
+      ctx.fillStyle = this.selected ? "#4ade80" : "#e2e8f0";
+      ctx.font = "700 9.5px Consolas, monospace";
       ctx.textAlign = "center";
-      ctx.textBaseline = "top";
-      ctx.fillText(this.label, this.x, this.y + this.radius + 7);
+      ctx.textBaseline = "middle";
+      ctx.fillText(this.label, this.x, tagY + 6.5);
 
       ctx.restore();
     }

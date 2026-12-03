@@ -362,7 +362,8 @@
 
       if (hudHazardBadge && info.hazardStats) {
         const hz = info.hazardStats;
-        hudHazardBadge.textContent = `${hz.total} ZONES (${hz.severity})`;
+        const zoneWord = hz.total === 1 ? "ZONE" : "ZONES";
+        hudHazardBadge.textContent = `${hz.total} ${zoneWord} (${hz.severity})`;
         hudHazardBadge.classList.toggle("hud-stat-card__value--amber", hz.severity === "LOW");
         hudHazardBadge.classList.toggle("hud-stat-card__value--orange", hz.severity === "MODERATE");
         hudHazardBadge.classList.toggle("hud-stat-card__value--red", hz.severity === "HIGH");

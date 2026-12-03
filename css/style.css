@@ -76,11 +76,12 @@ body {
   pointer-events: none;
   z-index: 0;
   background-image:
-    radial-gradient(circle at 18% 12%, rgba(230, 57, 70, 0.08), transparent 40%),
-    radial-gradient(circle at 85% 18%, rgba(34, 197, 94, 0.07), transparent 36%),
-    linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
-  background-size: auto, auto, 36px 36px, 36px 36px;
+    radial-gradient(circle at 16% 10%, rgba(230, 57, 70, 0.1), transparent 42%),
+    radial-gradient(circle at 86% 16%, rgba(34, 197, 94, 0.08), transparent 38%),
+    radial-gradient(circle at 50% 95%, rgba(56, 189, 248, 0.05), transparent 45%),
+    linear-gradient(to right, rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
+  background-size: auto, auto, auto, 36px 36px, 36px 36px;
 }
 
 /* Screen Visibility */
@@ -1113,7 +1114,13 @@ body {
   background: rgba(23, 28, 36, 0.96);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  transition: border-color 0.18s ease, background-color 0.18s ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.16s ease;
+}
+
+.hud-stat-card:hover {
+  border-color: var(--border-strong);
+  background: rgba(29, 36, 46, 0.98);
 }
 
 .hud-stat-card--timer {
@@ -1144,15 +1151,16 @@ body {
   align-items: center;
   gap: 6px;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
 .hud-stat-card__value {
   font-family: var(--font-mono);
-  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.18rem;
   font-weight: 800;
   color: var(--text-primary);
   line-height: 1.2;
@@ -1238,6 +1246,7 @@ body {
 .unit-chip:hover:not(:disabled) {
   border-color: var(--border-strong);
   color: var(--text-primary);
+  transform: translateY(-1px);
 }
 
 .unit-chip--selected {
@@ -1314,7 +1323,7 @@ body {
 
 .canvas-frame {
   width: 100%;
-  max-width: 1060px;
+  max-width: min(1040px, max(640px, calc((100vh - 280px) * 1.7778)));
   aspect-ratio: 16 / 9;
   padding: 8px;
   background: var(--bg-charcoal-850);
@@ -1464,6 +1473,7 @@ body {
 
 .endgame-stat__value {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 1.05rem;
   font-weight: 800;
   color: var(--text-primary);

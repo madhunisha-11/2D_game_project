@@ -383,14 +383,31 @@
       ctx.fillStyle = "#161c24";
       ctx.fillRect(48, 48, LOGICAL_WIDTH - 96, LOGICAL_HEIGHT - 96);
 
-      // Corridors (slightly lighter slate pathing)
+      // Corridors (slightly lighter slate pathing with subtle tactical centerline)
       if (Array.isArray(level.corridors)) {
         level.corridors.forEach((corridor) => {
-          ctx.fillStyle = "rgba(148, 163, 184, 0.05)";
+          ctx.fillStyle = "rgba(148, 163, 184, 0.06)";
           ctx.fillRect(corridor.x, corridor.y, corridor.w, corridor.h);
 
+          ctx.save();
+          ctx.strokeStyle = "rgba(148, 163, 184, 0.09)";
+          ctx.lineWidth = 1;
+          ctx.setLineDash([8, 8]);
+          ctx.beginPath();
+          if (corridor.w >= corridor.h) {
+            const midY = corridor.y + corridor.h / 2;
+            ctx.moveTo(corridor.x + 12, midY);
+            ctx.lineTo(corridor.x + corridor.w - 12, midY);
+          } else {
+            const midX = corridor.x + corridor.w / 2;
+            ctx.moveTo(midX, corridor.y + 12);
+            ctx.lineTo(midX, corridor.y + corridor.h - 12);
+          }
+          ctx.stroke();
+          ctx.restore();
+
           if (opts.showLabels) {
-            ctx.fillStyle = "rgba(148, 163, 184, 0.25)";
+            ctx.fillStyle = "rgba(148, 163, 184, 0.28)";
             ctx.font = "700 11px Consolas, monospace";
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
@@ -403,15 +420,18 @@
         });
       }
 
-      // Named rooms
+      // Named rooms with crisp inset blueprint framing
       if (Array.isArray(level.rooms)) {
         level.rooms.forEach((room) => {
           ctx.fillStyle = room.tint || "rgba(148, 163, 184, 0.04)";
           ctx.fillRect(room.x, room.y, room.w, room.h);
+          ctx.strokeStyle = "rgba(148, 163, 184, 0.08)";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(room.x + 1.5, room.y + 1.5, Math.max(0, room.w - 3), Math.max(0, room.h - 3));
 
           if (opts.showLabels) {
-            ctx.fillStyle = "rgba(148, 163, 184, 0.42)";
-            ctx.font = "600 11px Consolas, monospace";
+            ctx.fillStyle = "rgba(203, 213, 225, 0.45)";
+            ctx.font = "700 11px Consolas, monospace";
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
             ctx.fillText(room.label, room.x + room.w / 2, room.y + 20);
@@ -454,8 +474,10 @@
         });
       }
 
-      // Structural walls with crisp metallic bevel
+      // Structural walls with subtle drop shadow & crisp metallic bevel
       level.walls.forEach((wall) => {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.34)";
+        ctx.fillRect(wall.x + 2, wall.y + 2, wall.w, wall.h);
         ctx.fillStyle = "#3f4c5e";
         ctx.fillRect(wall.x, wall.y, wall.w, wall.h);
         ctx.fillStyle = "#52637a";
