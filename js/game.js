@@ -16,6 +16,33 @@
     GAME_OVER: "GAME_OVER"
   });
 
+  const TUTORIAL_STEPS = [
+    {
+      step: 1,
+      total: 4,
+      tag: "STEP 1 / 4 • SELECT",
+      message: "Click any person (P1, P2, or P3) on the floor — or in the Occupants bar — to select them."
+    },
+    {
+      step: 2,
+      total: 4,
+      tag: "STEP 2 / 4 • MOVE & EXIT",
+      message: "Click the floor to guide them through doorways, or click a green EXIT zone (or press E) to evacuate!"
+    },
+    {
+      step: 3,
+      total: 4,
+      tag: "STEP 3 / 4 • HAZARD",
+      message: "Watch the single spreading fire in STORAGE! Units automatically route around danger zones."
+    },
+    {
+      step: 4,
+      total: 4,
+      tag: "STEP 4 / 4 • FINISH",
+      message: "Great work! Guide the remaining people to the nearest green EXIT before time runs out."
+    }
+  ];
+
   class GameEngine {
     constructor(options) {
       this.canvas = options.canvas;
@@ -42,6 +69,9 @@
       this.gameEnded = false;
       this.endReason = null;
       this.endDetails = null;
+      this.tutorialStepIndex = 0;
+      this.tutorialDismissed = false;
+      this.tutorialFlags = { selected: false, moved: false, exitedOne: false };
 
       this.clickRipples = [];
       this.blockedNotices = [];
@@ -104,6 +134,50 @@
       return this.gameEnded;
     }
 
+    getTutorialInfo() {
+      const level = this.levelManager.getCurrentLevel();
+      if (!level || !level.isTutorial) {
+        return { active: false, stepIndex: 0, step: null };
+      }
+      const stepData = TUTORIAL_STEPS[this.tutorialStepIndex] || TUTORIAL_STEPS[TUTORIAL_STEPS.length - 1];
+      return {
+        active: !this.tutorialDismissed && this.state === GAME_STATES.ACTIVE,
+        dismissed: this.tutorialDismissed,
+        stepIndex: this.tutorialStepIndex,
+        step: stepData
+      };
+    }
+
+    dismissTutorial() {
+      this.tutorialDismissed = true;
+      this.emitHudUpdate();
+    }
+
+    advanceTutorialForAction(actionType) {
+      const level = this.levelManager.getCurrentLevel();
+      if (!level || !level.isTutorial) {
+        return;
+      }
+
+      if (actionType === "selected") {
+        this.tutorialFlags.selected = true;
+        if (this.tutorialStepIndex < 1) {
+          this.tutorialStepIndex = 1;
+        }
+      } else if (actionType === "move" || actionType === "exit_assigned") {
+        this.tutorialFlags.selected = true;
+        this.tutorialFlags.moved = true;
+        if (this.tutorialStepIndex < 2) {
+          this.tutorialStepIndex = 2;
+        }
+      } else if (actionType === "evacuated") {
+        this.tutorialFlags.exitedOne = true;
+        if (this.tutorialStepIndex < 3) {
+          this.tutorialStepIndex = 3;
+        }
+      }
+    }
+
     endGame(nextState, reason, details) {
       if (this.gameEnded || this.state !== GAME_STATES.ACTIVE) {
         return false;
@@ -158,7 +232,8 @@
           selectAllMode: this.playerManager.isSelectAllMode(),
           gameEnded: this.gameEnded,
           endReason: this.endReason,
-          endDetails: this.endDetails
+          endDetails: this.endDetails,
+          tutorial: this.getTutorialInfo()
         });
       }
     }
@@ -174,6 +249,9 @@
       this.gameEnded = false;
       this.endReason = null;
       this.endDetails = null;
+      this.tutorialStepIndex = 0;
+      this.tutorialDismissed = false;
+      this.tutorialFlags = { selected: false, moved: false, exitedOne: false };
       this.clickRipples = [];
       this.blockedNotices = [];
       this.exitNotices = [];
@@ -234,7 +312,10 @@
 
       const result = this.playerManager.handleCanvasClick(x, y, level, options);
 
-      if (result.type === "move" || result.type === "exit_assigned") {
+      if (result.type === "selected") {
+        this.advanceTutorialForAction("selected");
+      } else if (result.type === "move" || result.type === "exit_assigned") {
+        this.advanceTutorialForAction(result.type);
         const pt = result.target || { x, y };
         this.clickRipples.push({
           x: pt.x,
@@ -274,6 +355,9 @@
       }
       const level = this.levelManager.getCurrentLevel();
       const result = this.playerManager.directToNearestExit(level, options);
+      if (result.type === "exit_assigned") {
+        this.advanceTutorialForAction("exit_assigned");
+      }
       if (result.exit) {
         this.clickRipples.push({
           x: result.exit.x + result.exit.w / 2,
@@ -304,6 +388,7 @@
         return false;
       }
       const mode = this.playerManager.toggleSelectAll();
+      this.advanceTutorialForAction("selected");
       this.emitHudUpdate();
       return mode;
     }
@@ -313,6 +398,9 @@
         return null;
       }
       const selected = this.playerManager.selectUnitById(unitId);
+      if (selected) {
+        this.advanceTutorialForAction("selected");
+      }
       this.emitHudUpdate();
       return selected;
     }
@@ -411,6 +499,7 @@
       this.playerManager.update(dt, level, this.logicalSize, {
         onUnitExited: (unit, exit) => {
           evacuatedThisFrame = true;
+          this.advanceTutorialForAction("evacuated");
           const unitPoints = 200 + Math.floor(this.timeRemaining) * 2;
           this.score += unitPoints;
 
@@ -500,7 +589,7 @@
       this.renderExitNotices();
       this.renderBlockedNotices();
 
-      // 5. Fixed tactical frame & sector clear overlay
+      // 5. Fixed tactical frame & tutorial cue overlays
       this.renderCanvasOverlay(level, width, height);
     }
 
@@ -608,6 +697,52 @@
       ctx.lineTo(width - pad, height - pad);
       ctx.lineTo(width - pad, height - pad - arm);
       ctx.stroke();
+
+      // Subtle on-canvas tutorial pointer cues during Level 1 tutorial
+      if (
+        level &&
+        level.isTutorial &&
+        !this.tutorialDismissed &&
+        this.state === GAME_STATES.ACTIVE
+      ) {
+        ctx.font = "700 10px Consolas, monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        if (this.tutorialStepIndex === 0 && this.playerManager) {
+          const active = this.playerManager.getActiveUnits();
+          if (active[0]) {
+            const ux = active[0].x;
+            const uy = active[0].y - 26;
+            ctx.fillStyle = "rgba(12, 15, 19, 0.88)";
+            ctx.fillRect(ux - 54, uy - 10, 108, 18);
+            ctx.strokeStyle = "#38bdf8";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(ux - 54, uy - 10, 108, 18);
+            ctx.fillStyle = "#7dd3fc";
+            ctx.fillText("CLICK TO SELECT", ux, uy - 1);
+          }
+        } else if (this.tutorialStepIndex === 1 && Array.isArray(level.exits) && level.exits[0]) {
+          const ex = level.exits[0];
+          const tx = ex.x + ex.w + 58;
+          const ty = ex.y + ex.h / 2;
+          ctx.fillStyle = "rgba(12, 15, 19, 0.9)";
+          ctx.fillRect(tx - 46, ty - 10, 92, 20);
+          ctx.strokeStyle = "#22c55e";
+          ctx.lineWidth = 1.2;
+          ctx.strokeRect(tx - 46, ty - 10, 92, 20);
+          ctx.fillStyle = "#4ade80";
+          ctx.fillText("<- CLICK EXIT", tx, ty);
+        } else if (this.tutorialStepIndex === 2) {
+          ctx.fillStyle = "rgba(12, 15, 19, 0.88)";
+          ctx.fillRect(604, 60, 116, 18);
+          ctx.strokeStyle = "#f59e0b";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(604, 60, 116, 18);
+          ctx.fillStyle = "#fbbf24";
+          ctx.fillText("SPREADING HAZARD", 662, 69);
+        }
+      }
 
       ctx.restore();
     }

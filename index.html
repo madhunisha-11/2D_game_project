@@ -114,11 +114,11 @@
               </div>
               <div class="level-card__body">
                 <h3 class="level-card__title">Sector A: Ground Lobby</h3>
-                <p class="level-card__desc">Open reception wing with dual perimeter exits and wide evacuation corridors.</p>
+                <p class="level-card__desc">Beginner tutorial: 4 open rooms, wide corridor, 3 occupants, and 1 spreading hazard.</p>
                 <div class="level-card__specs">
                   <span>Exits: 2</span>
                   <span>Difficulty: Easy</span>
-                  <span>Single-Screen</span>
+                  <span>Tutorial</span>
                 </div>
               </div>
             </button>
@@ -278,6 +278,15 @@
       <div class="hud-subbar" aria-label="Occupant Status Roster">
         <span class="hud-subbar__label">OCCUPANTS:</span>
         <div id="hud-unit-roster" class="hud-unit-roster"></div>
+      </div>
+
+      <!-- Tutorial Tip Guide (Level 1) -->
+      <div id="tutorial-banner" class="tutorial-banner" role="status" aria-live="polite" hidden>
+        <div class="tutorial-banner__content">
+          <span class="tutorial-banner__badge" id="tutorial-step-badge">STEP 1 / 4 &bull; SELECT</span>
+          <span class="tutorial-banner__text" id="tutorial-tip-text">Click any person to select them.</span>
+        </div>
+        <button id="tutorial-dismiss-btn" class="btn btn--hud tutorial-banner__dismiss" type="button">HIDE TIPS</button>
       </div>
 
       <div class="canvas-stage">

@@ -15,81 +15,67 @@
     1: {
       id: 1,
       code: "LEVEL 1",
-      name: "Sector A: Ground Lobby",
+      name: "Sector A: Ground Lobby (Tutorial)",
       difficulty: "Easy",
-      timeLimit: 90,
-      description: "Open reception wing with dual perimeter exits and wide evacuation corridors.",
+      isTutorial: true,
+      timeLimit: 120,
+      description: "Beginner tutorial sector with 4 simple rooms, a wide corridor, 3 occupants, and 1 spreading hazard.",
       bounds: { x: 40, y: 40, w: 880, h: 460 },
       rooms: [
-        { x: 56, y: 56, w: 184, h: 144, label: "LOUNGE", tint: "rgba(56, 189, 248, 0.05)" },
-        { x: 56, y: 354, w: 184, h: 130, label: "WAITING RM", tint: "rgba(167, 139, 250, 0.05)" },
-        { x: 256, y: 56, w: 216, h: 134, label: "MEETING RM", tint: "rgba(56, 189, 248, 0.04)" },
-        { x: 256, y: 364, w: 216, h: 120, label: "SECURITY", tint: "rgba(245, 158, 11, 0.04)" },
-        { x: 488, y: 56, w: 202, h: 134, label: "CONFERENCE", tint: "rgba(45, 212, 191, 0.04)" },
-        { x: 488, y: 364, w: 202, h: 120, label: "ADMIN", tint: "rgba(167, 139, 250, 0.04)" },
-        { x: 706, y: 56, w: 198, h: 144, label: "RECEPTION", tint: "rgba(56, 189, 248, 0.05)" },
-        { x: 706, y: 354, w: 198, h: 130, label: "ARCHIVE", tint: "rgba(251, 113, 133, 0.04)" }
+        { x: 56, y: 56, w: 416, h: 130, label: "LOUNGE", tint: "rgba(56, 189, 248, 0.05)" },
+        { x: 488, y: 56, w: 416, h: 130, label: "STORAGE", tint: "rgba(245, 158, 11, 0.05)" },
+        { x: 56, y: 354, w: 416, h: 130, label: "RECEPTION", tint: "rgba(167, 139, 250, 0.05)" },
+        { x: 488, y: 354, w: 416, h: 130, label: "SECURITY", tint: "rgba(45, 212, 191, 0.05)" }
       ],
       corridors: [
-        { x: 56, y: 214, w: 848, h: 126, label: "MAIN CORRIDOR" }
+        { x: 56, y: 200, w: 848, h: 140, label: "MAIN CORRIDOR" }
       ],
       walls: [
-        // Outer perimeter walls (West & East exits at y: 225..315)
+        // Outer perimeter walls (wide West & East exits at y: 220..320)
         { x: 40, y: 40, w: 880, h: 16 },
         { x: 40, y: 484, w: 880, h: 16 },
-        { x: 40, y: 40, w: 16, h: 185 },
-        { x: 40, y: 315, w: 16, h: 185 },
-        { x: 904, y: 40, w: 16, h: 185 },
-        { x: 904, y: 315, w: 16, h: 185 },
+        { x: 40, y: 40, w: 16, h: 180 },
+        { x: 40, y: 320, w: 16, h: 180 },
+        { x: 904, y: 40, w: 16, h: 180 },
+        { x: 904, y: 320, w: 16, h: 180 },
 
-        // West wing partition & room dividers (wide 80px doorways)
-        { x: 240, y: 56, w: 16, h: 104 },
-        { x: 240, y: 240, w: 16, h: 90 },
-        { x: 240, y: 410, w: 16, h: 74 },
-        { x: 56, y: 200, w: 112, h: 14 },
-        { x: 56, y: 340, w: 112, h: 14 },
+        // North room dividers (LOUNGE & STORAGE with wide 100px doorways)
+        { x: 472, y: 56, w: 16, h: 144 },
+        { x: 56, y: 186, w: 184, h: 14 },
+        { x: 340, y: 186, w: 132, h: 14 },
+        { x: 488, y: 186, w: 132, h: 14 },
+        { x: 720, y: 186, w: 184, h: 14 },
 
-        // Central lobby dividers (north, center & south corridors)
-        { x: 472, y: 120, w: 16, h: 105 },
-        { x: 472, y: 315, w: 16, h: 105 },
-        { x: 256, y: 190, w: 130, h: 14 },
-        { x: 560, y: 190, w: 130, h: 14 },
-        { x: 256, y: 350, w: 130, h: 14 },
-        { x: 560, y: 350, w: 130, h: 14 },
-
-        // East wing partition & room dividers
-        { x: 690, y: 56, w: 16, h: 104 },
-        { x: 690, y: 240, w: 16, h: 90 },
-        { x: 690, y: 410, w: 16, h: 74 },
-        { x: 792, y: 200, w: 112, h: 14 },
-        { x: 792, y: 340, w: 112, h: 14 }
+        // South room dividers (RECEPTION & SECURITY with wide 100px doorways)
+        { x: 472, y: 340, w: 16, h: 144 },
+        { x: 56, y: 340, w: 184, h: 14 },
+        { x: 340, y: 340, w: 132, h: 14 },
+        { x: 488, y: 340, w: 132, h: 14 },
+        { x: 720, y: 340, w: 184, h: 14 }
       ],
       blockedAreas: [
         { x: 844, y: 438, w: 60, h: 46, label: "BLOCKED" }
       ],
       exits: [
-        { id: "EXIT-W", x: 30, y: 225, w: 32, h: 90, label: "EXIT", side: "west" },
-        { id: "EXIT-E", x: 898, y: 225, w: 32, h: 90, label: "EXIT", side: "east" }
+        { id: "EXIT-W", x: 30, y: 220, w: 32, h: 100, label: "EXIT", side: "west" },
+        { id: "EXIT-E", x: 898, y: 220, w: 32, h: 100, label: "EXIT", side: "east" }
       ],
       evacueeSpawns: [
-        { id: "P1", label: "P1", role: "Visitor", color: "#38bdf8", x: 130, y: 125 },
-        { id: "P2", label: "P2", role: "Staff", color: "#f59e0b", x: 130, y: 420 },
-        { id: "P3", label: "P3", role: "Analyst", color: "#a78bfa", x: 345, y: 120 },
-        { id: "P4", label: "P4", role: "Guard", color: "#2dd4bf", x: 610, y: 420 },
-        { id: "P5", label: "P5", role: "Clerk", color: "#fb7185", x: 825, y: 125 }
+        { id: "P1", label: "P1", role: "Visitor", color: "#38bdf8", x: 165, y: 120 },
+        { id: "P2", label: "P2", role: "Staff", color: "#f59e0b", x: 185, y: 415 },
+        { id: "P3", label: "P3", role: "Guard", color: "#2dd4bf", x: 760, y: 415 }
       ],
       hazardConfig: {
-        spreadInterval: 2.5,
+        spreadInterval: 3.4,
         spreadPerStep: 1,
-        maxCells: 42,
-        smokeBlockThreshold: 0.44,
-        smokeToFireTime: 5.5,
+        maxCells: 26,
+        smokeBlockThreshold: 0.45,
+        smokeToFireTime: 6.0,
         seeds: [
-          { x: 585, y: 105, type: "fire" },
-          { x: 345, y: 435, type: "smoke" }
+          { x: 660, y: 105, type: "fire" }
         ]
       },
-      responderSpawn: { x: 130, y: 125 }
+      responderSpawn: { x: 165, y: 120 }
     },
     2: {
       id: 2,

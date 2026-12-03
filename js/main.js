@@ -55,6 +55,11 @@
     const endgameRestartBtn = document.getElementById("endgame-restart-btn");
     const endgameMenuBtn = document.getElementById("endgame-menu-btn");
 
+    const tutorialBanner = document.getElementById("tutorial-banner");
+    const tutorialStepBadge = document.getElementById("tutorial-step-badge");
+    const tutorialTipText = document.getElementById("tutorial-tip-text");
+    const tutorialDismissBtn = document.getElementById("tutorial-dismiss-btn");
+
     let lastRosterKey = "";
 
     const levelCards = Array.from(document.querySelectorAll(".level-card"));
@@ -262,7 +267,27 @@
       }
 
       renderUnitRoster(info.units);
+      syncTutorialBanner(info);
       syncEndgameOverlay(info);
+    }
+
+    function syncTutorialBanner(info) {
+      if (!tutorialBanner) {
+        return;
+      }
+      const tut = info.tutorial;
+      if (!tut || !tut.active || !tut.step) {
+        tutorialBanner.hidden = true;
+        return;
+      }
+
+      tutorialBanner.hidden = false;
+      if (tutorialStepBadge) {
+        tutorialStepBadge.textContent = tut.step.tag;
+      }
+      if (tutorialTipText) {
+        tutorialTipText.textContent = tut.step.message;
+      }
     }
 
     function syncEndgameOverlay(info) {
@@ -285,18 +310,27 @@
       }
 
       if (endgameBadge) {
-        endgameBadge.textContent = isVictory ? "VICTORY" : "GAME OVER";
+        endgameBadge.textContent = isVictory
+          ? info.level && info.level.isTutorial
+            ? "TUTORIAL COMPLETE"
+            : "VICTORY"
+          : "GAME OVER";
       }
 
       if (endgameTitle) {
         endgameTitle.textContent = isVictory
-          ? "EVACUATION SUCCESSFUL"
+          ? info.level && info.level.isTutorial
+            ? "FIRST EVACUATION COMPLETE"
+            : "EVACUATION SUCCESSFUL"
           : "EVACUATION FAILED";
       }
 
       if (endgameReason) {
         if (isVictory) {
-          endgameReason.textContent = `All ${info.stats.total} occupants safely evacuated from ${info.level.name}.`;
+          endgameReason.textContent =
+            info.level && info.level.isTutorial
+              ? `All ${info.stats.total} occupants safely evacuated! You are ready for Sector B (Level 2).`
+              : `All ${info.stats.total} occupants safely evacuated from ${info.level.name}.`;
         } else if (info.endReason === "HAZARD_BLOCKED") {
           const trapped =
             info.endDetails && info.endDetails.trappedUnit
@@ -367,6 +401,12 @@
     if (endgameMenuBtn) {
       endgameMenuBtn.addEventListener("click", function () {
         game.returnToLanding();
+      });
+    }
+
+    if (tutorialDismissBtn) {
+      tutorialDismissBtn.addEventListener("click", function () {
+        game.dismissTutorial();
       });
     }
 
