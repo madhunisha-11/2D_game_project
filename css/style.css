@@ -927,6 +927,18 @@ body {
   color: var(--safety-green-bright);
 }
 
+.btn--sound {
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(34, 197, 94, 0.42);
+  color: var(--safety-green-bright);
+}
+
+.btn--muted {
+  background: var(--emergency-red-soft);
+  border-color: rgba(230, 57, 70, 0.45);
+  color: var(--emergency-red-bright);
+}
+
 /* Emergency Telemetry HUD Grid */
 .hud-telemetry-grid {
   display: grid;

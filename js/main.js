@@ -87,6 +87,7 @@
 
     const levelCards = Array.from(document.querySelectorAll(".level-card"));
     const previewCanvases = Array.from(document.querySelectorAll(".level-preview-canvas"));
+    const muteToggleButtons = Array.from(document.querySelectorAll("[data-mute-toggle]"));
 
     // Instantiate Core Modules
     const levelManager = new NS.LevelManager();
@@ -95,12 +96,14 @@
       ? new NS.HazardSystem(logicalSize.width, logicalSize.height)
       : null;
     const playerManager = new NS.PlayerManager(levelManager, hazardSystem);
+    const audioSystem = NS.AudioSystem ? new NS.AudioSystem() : null;
 
     const game = new NS.GameEngine({
       canvas: gameCanvas,
       levelManager: levelManager,
       playerManager: playerManager,
       hazardSystem: hazardSystem,
+      audioSystem: audioSystem,
       onStateChange: syncScreenWithState,
       onHudUpdate: syncHudControls
     });
@@ -304,6 +307,15 @@
       });
     }
 
+    function syncMuteButtons() {
+      const isMuted = audioSystem ? audioSystem.isMuted() : false;
+      muteToggleButtons.forEach((btn) => {
+        btn.textContent = isMuted ? "SOUND: MUTED" : "SOUND: ON";
+        btn.classList.toggle("btn--muted", isMuted);
+        btn.setAttribute("aria-pressed", String(isMuted));
+      });
+    }
+
     function syncHudControls(info) {
       if (hudLevelBadge && info.level) {
         hudLevelBadge.textContent = info.level.code;
@@ -386,6 +398,7 @@
       syncTutorialBanner(info);
       syncLevelIntroOverlay(info);
       syncEndgameOverlay(info);
+      syncMuteButtons();
     }
 
     function syncLevelIntroOverlay(info) {
@@ -695,8 +708,54 @@
       });
     }
 
+    // Unlock Web Audio on first user interaction (browser autoplay compliance)
+    function unlockAudioOnGesture(event) {
+      if (audioSystem && (!event || event.isTrusted)) {
+        audioSystem.unlock();
+      }
+    }
+    document.addEventListener("pointerdown", unlockAudioOnGesture, { once: true });
+    document.addEventListener("keydown", unlockAudioOnGesture, { once: true });
+
+    // Global UI button click sound (excluding mute toggles so mute remains silent)
+    document.addEventListener("click", function (event) {
+      const btn = event.target && event.target.closest ? event.target.closest("button") : null;
+      if (!btn || btn.disabled || btn.hasAttribute("data-mute-toggle")) {
+        return;
+      }
+      if (audioSystem) {
+        if (event.isTrusted) {
+          audioSystem.unlock();
+        }
+        audioSystem.playClick();
+      }
+    });
+
+    muteToggleButtons.forEach((btn) => {
+      btn.addEventListener("click", function (event) {
+        if (audioSystem && event.isTrusted) {
+          audioSystem.unlock();
+        }
+        const muted = game.toggleMute();
+        if (!muted && audioSystem) {
+          audioSystem.playClick();
+        }
+      });
+    });
+
     // Keyboard Shortcuts
     document.addEventListener("keydown", function (event) {
+      if (event.key === "m" || event.key === "M") {
+        if (audioSystem && event.isTrusted) {
+          audioSystem.unlock();
+        }
+        const muted = game.toggleMute();
+        if (!muted && audioSystem) {
+          audioSystem.playClick();
+        }
+        return;
+      }
+
       const st = game.getState();
       if (st === NS.GAME_STATES.LANDING) {
         return;
@@ -733,6 +792,7 @@
     renderLevelPreviews();
     game.init();
     updateLevelSelectionUI(levelManager.getCurrentLevel());
+    syncMuteButtons();
 
     global.BuildingEvac.instance = game;
   });

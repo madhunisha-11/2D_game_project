@@ -30,6 +30,7 @@
           <span class="status-label">SYSTEM READY</span>
           <span class="status-divider" aria-hidden="true">|</span>
           <span class="status-mode" id="landing-state-badge">STATE: LANDING</span>
+          <button id="landing-mute-btn" class="btn btn--hud btn--sound" data-mute-toggle type="button">SOUND: ON</button>
         </div>
       </header>
 
@@ -239,6 +240,7 @@
         </div>
         <div class="command-bar__right">
           <span class="hud-pill hud-pill--evac" id="level-select-progress-pill">UNLOCKED: 1 / 2</span>
+          <button id="level-select-mute-btn" class="btn btn--hud btn--sound" data-mute-toggle type="button">SOUND: ON</button>
           <button id="reset-progress-btn" class="btn btn--hud" type="button">RESET PROGRESS</button>
         </div>
       </header>
@@ -352,6 +354,7 @@
           <button id="nearest-exit-btn" class="btn btn--hud btn--exit" type="button">TO NEAREST EXIT</button>
           <button id="select-all-btn" class="btn btn--hud" type="button">SELECT ALL</button>
           <button id="reset-level-btn" class="btn btn--hud" type="button">RESET UNITS</button>
+          <button id="hud-mute-btn" class="btn btn--hud btn--sound" data-mute-toggle type="button">SOUND: ON</button>
           <div class="hud-pill hud-pill--state" id="hud-state-badge">STATE: READY</div>
         </div>
       </header>
@@ -474,7 +477,7 @@
 
       <footer class="hud-footer">
         <span>Canvas Resolution: <strong id="hud-canvas-size">960 &times; 540</strong> (Fixed Camera)</span>
-        <span>Click person (or <kbd>1</kbd>-<kbd>6</kbd>) to select &bull; Click floor or green EXIT to route &bull; <kbd>E</kbd> nearest exit &bull; <kbd>R</kbd> reset &bull; <kbd>ESC</kbd> menu</span>
+        <span>Click person (or <kbd>1</kbd>-<kbd>6</kbd>) to select &bull; Click floor or green EXIT to route &bull; <kbd>E</kbd> nearest exit &bull; <kbd>M</kbd> mute &bull; <kbd>R</kbd> reset &bull; <kbd>ESC</kbd> menu</span>
       </footer>
     </section>
   </div>
@@ -483,6 +486,7 @@
   <script defer src="js/level.js"></script>
   <script defer src="js/hazards.js"></script>
   <script defer src="js/player.js"></script>
+  <script defer src="js/audio.js"></script>
   <script defer src="js/game.js"></script>
   <script defer src="js/main.js"></script>
 </body>

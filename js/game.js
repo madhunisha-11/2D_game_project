@@ -51,6 +51,7 @@
       this.levelManager = options.levelManager;
       this.playerManager = options.playerManager;
       this.hazardSystem = options.hazardSystem || null;
+      this.audioSystem = options.audioSystem || null;
       this.onStateChange = typeof options.onStateChange === "function" ? options.onStateChange : null;
       this.onHudUpdate = typeof options.onHudUpdate === "function" ? options.onHudUpdate : null;
 
@@ -67,6 +68,7 @@
       this.timeRemaining = 90;
       this.hazardWarningText = "";
       this.hazardWarningTimer = 0;
+      this.lastHazardSeverity = "LOW";
       this.gameEnded = false;
       this.endReason = null;
       this.endDetails = null;
@@ -125,6 +127,18 @@
     setHazardWarning(message, duration) {
       this.hazardWarningText = message || "";
       this.hazardWarningTimer = duration || 2.2;
+    }
+
+    toggleMute() {
+      if (!this.audioSystem) {
+        return false;
+      }
+      const muted = this.audioSystem.toggleMute();
+      if (!muted && this.state === GAME_STATES.ACTIVE) {
+        this.audioSystem.startMusic();
+      }
+      this.emitHudUpdate();
+      return muted;
     }
 
     getEndReason() {
@@ -196,6 +210,13 @@
       }
 
       this.setState(nextState);
+      if (this.audioSystem) {
+        if (nextState === GAME_STATES.COMPLETE) {
+          this.audioSystem.playWin();
+        } else if (nextState === GAME_STATES.GAME_OVER) {
+          this.audioSystem.playLose();
+        }
+      }
       this.render();
       return true;
     }
@@ -215,6 +236,14 @@
         this.startRenderLoop();
       } else {
         this.stopRenderLoop();
+      }
+
+      if (this.audioSystem) {
+        if (this.state === GAME_STATES.ACTIVE) {
+          this.audioSystem.startMusic();
+        } else {
+          this.audioSystem.stopMusic();
+        }
       }
 
       if (this.onStateChange) {
@@ -243,6 +272,7 @@
           endReason: this.endReason,
           endDetails: this.endDetails,
           tutorial: this.getTutorialInfo(),
+          audioStats: this.audioSystem ? this.audioSystem.getStats() : null,
           progress: typeof this.levelManager.getProgress === "function"
             ? this.levelManager.getProgress()
             : null
@@ -261,6 +291,7 @@
       this.timeRemaining = this.timeLimit;
       this.hazardWarningText = "";
       this.hazardWarningTimer = 0;
+      this.lastHazardSeverity = "LOW";
       this.gameEnded = false;
       this.endReason = null;
       this.endDetails = null;
@@ -364,8 +395,14 @@
 
       if (result.type === "selected") {
         this.advanceTutorialForAction("selected");
+        if (this.audioSystem) {
+          this.audioSystem.playClick();
+        }
       } else if (result.type === "move" || result.type === "exit_assigned") {
         this.advanceTutorialForAction(result.type);
+        if (this.audioSystem) {
+          this.audioSystem.playClick();
+        }
         const pt = result.target || { x, y };
         this.clickRipples.push({
           x: pt.x,
@@ -383,8 +420,16 @@
             : "BLOCKED";
         if (result.type === "danger") {
           this.setHazardWarning("DANGER ZONE — ENTRY BLOCKED", 2.0);
+          if (this.audioSystem) {
+            this.audioSystem.playHazardWarning("danger");
+          }
         } else if (result.type === "route_blocked") {
           this.setHazardWarning("ROUTE BLOCKED BY HAZARD", 2.2);
+          if (this.audioSystem) {
+            this.audioSystem.playHazardWarning("route_blocked");
+          }
+        } else if (this.audioSystem) {
+          this.audioSystem.playHazardWarning("blocked");
         }
         this.blockedNotices.push({
           x: result.x || x,
@@ -407,6 +452,9 @@
       const result = this.playerManager.directToNearestExit(level, options);
       if (result.type === "exit_assigned") {
         this.advanceTutorialForAction("exit_assigned");
+        if (this.audioSystem) {
+          this.audioSystem.playClick();
+        }
       }
       if (result.exit) {
         this.clickRipples.push({
@@ -418,6 +466,9 @@
         });
       } else if (result.type === "route_blocked") {
         this.setHazardWarning("ALL EXIT ROUTES BLOCKED", 2.2);
+        if (this.audioSystem) {
+          this.audioSystem.playHazardWarning("route_blocked");
+        }
         const active = this.playerManager.getTargetedUnits(options && options.commandAll);
         active.forEach((u) => {
           this.blockedNotices.push({
@@ -531,9 +582,19 @@
       if (this.hazardSystem) {
         hazardsChanged = this.hazardSystem.update(dt);
         if (hazardsChanged) {
+          const hzStats = this.hazardSystem.getStats();
+          if (hzStats.severity !== this.lastHazardSeverity) {
+            this.lastHazardSeverity = hzStats.severity;
+            if ((hzStats.severity === "MODERATE" || hzStats.severity === "HIGH") && this.audioSystem) {
+              this.audioSystem.playHazardWarning("spread");
+            }
+          }
           this.playerManager.rerouteForHazards(level, {
             onRouteBlocked: (unit) => {
               this.setHazardWarning(`${unit.label} ROUTE BLOCKED`, 2.4);
+              if (this.audioSystem) {
+                this.audioSystem.playHazardWarning("route_blocked");
+              }
               this.blockedNotices.push({
                 x: unit.x,
                 y: unit.y - 18,
@@ -550,6 +611,9 @@
         onUnitExited: (unit, exit) => {
           evacuatedThisFrame = true;
           this.advanceTutorialForAction("evacuated");
+          if (this.audioSystem) {
+            this.audioSystem.playEvacuate();
+          }
           const unitPoints = 200 + Math.floor(this.timeRemaining) * 2;
           this.score += unitPoints;
 
