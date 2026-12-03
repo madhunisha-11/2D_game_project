@@ -17,6 +17,7 @@
       code: "LEVEL 1",
       name: "Sector A: Ground Lobby",
       difficulty: "Easy",
+      timeLimit: 90,
       description: "Open reception wing with dual perimeter exits and wide evacuation corridors.",
       bounds: { x: 40, y: 40, w: 880, h: 460 },
       rooms: [
@@ -95,6 +96,7 @@
       code: "LEVEL 2",
       name: "Sector B: East Wing Offices",
       difficulty: "Easy",
+      timeLimit: 75,
       description: "Partitioned office suites linked by central hallways and north-south emergency exits.",
       bounds: { x: 40, y: 40, w: 880, h: 460 },
       rooms: [

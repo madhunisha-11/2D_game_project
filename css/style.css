@@ -704,6 +704,18 @@ body {
   gap: 10px;
 }
 
+.hud-level-pill {
+  padding: 3px 9px;
+  border-radius: 4px;
+  background: var(--safety-green-soft);
+  color: var(--safety-green-bright);
+  border: 1px solid rgba(34, 197, 94, 0.38);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
 .hud-level-title {
   font-family: var(--font-mono);
   font-size: 0.86rem;
@@ -724,6 +736,12 @@ body {
   background: var(--safety-green-soft);
   color: var(--safety-green-bright);
   border: 1px solid rgba(34, 197, 94, 0.4);
+}
+
+.hud-pill--danger {
+  background: var(--emergency-red-soft);
+  color: var(--emergency-red-bright);
+  border-color: rgba(230, 57, 70, 0.55);
 }
 
 .hud-pill--standby {
@@ -791,6 +809,98 @@ body {
   background: var(--safety-green-soft);
   border-color: var(--safety-green);
   color: var(--safety-green-bright);
+}
+
+/* Emergency Telemetry HUD Grid */
+.hud-telemetry-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) 1.6fr;
+  gap: 10px;
+}
+
+.hud-stat-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 10px 14px;
+  background: rgba(23, 28, 36, 0.96);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.hud-stat-card--timer {
+  border-left: 3px solid var(--safety-green);
+}
+
+.hud-stat-card--score {
+  border-left: 3px solid #38bdf8;
+}
+
+.hud-stat-card--hazard {
+  border-left: 3px solid var(--amber-warn);
+}
+
+.hud-stat-card--warn {
+  border-color: rgba(245, 158, 11, 0.65);
+  background: rgba(245, 158, 11, 0.08);
+}
+
+.hud-stat-card--critical {
+  border-color: rgba(230, 57, 70, 0.78);
+  background: rgba(230, 57, 70, 0.12);
+}
+
+.hud-stat-card__label {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.hud-stat-card__value {
+  font-family: var(--font-mono);
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.hud-stat-card__value--green {
+  color: var(--safety-green-bright);
+}
+
+.hud-stat-card__value--cyan {
+  color: #7dd3fc;
+}
+
+.hud-stat-card__value--amber {
+  color: #fbbf24;
+}
+
+.hud-stat-card__value--orange {
+  color: #fb923c;
+}
+
+.hud-stat-card__value--red {
+  color: var(--emergency-red-bright);
+}
+
+.hud-hazard-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hud-hazard-sub {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-secondary);
 }
 
 .hud-subbar {
@@ -909,6 +1019,10 @@ body {
   .briefing-grid {
     grid-template-columns: 1fr;
   }
+
+  .hud-telemetry-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 640px) {
@@ -928,6 +1042,10 @@ body {
 
   .hero-panel__telemetry {
     grid-template-columns: 1fr;
+  }
+
+  .hud-telemetry-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .btn--primary {

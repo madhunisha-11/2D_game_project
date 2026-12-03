@@ -230,13 +230,12 @@
           </button>
           <div class="hud-identity">
             <span class="badge badge--id">G0990</span>
-            <span class="hud-level-title" id="hud-level-title">LEVEL 1 &mdash; SECTOR A: GROUND LOBBY</span>
+            <span class="hud-level-pill" id="hud-level-badge">LEVEL 1</span>
+            <span class="hud-level-title" id="hud-level-title">SECTOR A: GROUND LOBBY</span>
           </div>
         </div>
 
         <div class="hud-bar__right">
-          <div class="hud-pill hud-pill--evac" id="hud-evac-progress">EVACUATED: 0/5 &bull; REMAINING: 5</div>
-          <div class="hud-pill hud-pill--hazard" id="hud-hazard-badge">HAZARDS: 2 ZONES (LOW)</div>
           <div class="hud-pill hud-pill--unit" id="hud-selected-badge">SELECTED: P1</div>
           <button id="nearest-exit-btn" class="btn btn--hud btn--exit" type="button">TO NEAREST EXIT</button>
           <button id="select-all-btn" class="btn btn--hud" type="button">SELECT ALL</button>
@@ -244,6 +243,37 @@
           <div class="hud-pill hud-pill--state" id="hud-state-badge">STATE: READY</div>
         </div>
       </header>
+
+      <!-- Live Emergency Telemetry HUD -->
+      <div class="hud-telemetry-grid" aria-label="Live Evacuation Telemetry">
+        <div class="hud-stat-card hud-stat-card--timer" id="hud-timer-card">
+          <span class="hud-stat-card__label">TIMER</span>
+          <strong class="hud-stat-card__value" id="hud-timer-value">01:30</strong>
+        </div>
+        <div class="hud-stat-card hud-stat-card--score">
+          <span class="hud-stat-card__label">SCORE</span>
+          <strong class="hud-stat-card__value hud-stat-card__value--green" id="hud-score-value">0</strong>
+        </div>
+        <div class="hud-stat-card">
+          <span class="hud-stat-card__label">TOTAL PEOPLE</span>
+          <strong class="hud-stat-card__value" id="hud-total-people">5</strong>
+        </div>
+        <div class="hud-stat-card">
+          <span class="hud-stat-card__label">EVACUATED</span>
+          <strong class="hud-stat-card__value hud-stat-card__value--green" id="hud-evacuated-people">0</strong>
+        </div>
+        <div class="hud-stat-card">
+          <span class="hud-stat-card__label">REMAINING</span>
+          <strong class="hud-stat-card__value hud-stat-card__value--cyan" id="hud-remaining-people">5</strong>
+        </div>
+        <div class="hud-stat-card hud-stat-card--hazard" id="hud-hazard-card" role="status" aria-live="polite">
+          <span class="hud-stat-card__label">HAZARD WARNING</span>
+          <div class="hud-hazard-meta">
+            <strong class="hud-stat-card__value hud-stat-card__value--amber" id="hud-hazard-badge">2 ZONES (LOW)</strong>
+            <span class="hud-hazard-sub" id="hud-hazard-warning">MONITORING SPREAD</span>
+          </div>
+        </div>
+      </div>
 
       <div class="hud-subbar" aria-label="Occupant Status Roster">
         <span class="hud-subbar__label">OCCUPANTS:</span>

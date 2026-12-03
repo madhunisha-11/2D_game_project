@@ -28,13 +28,23 @@
 
     const selectedLevelNameEl = document.getElementById("selected-level-name");
     const landingStateBadge = document.getElementById("landing-state-badge");
+    const hudLevelBadge = document.getElementById("hud-level-badge");
     const hudLevelTitle = document.getElementById("hud-level-title");
     const hudStateBadge = document.getElementById("hud-state-badge");
     const hudSelectedBadge = document.getElementById("hud-selected-badge");
-    const hudEvacProgress = document.getElementById("hud-evac-progress");
+    const hudTimerCard = document.getElementById("hud-timer-card");
+    const hudTimerValue = document.getElementById("hud-timer-value");
+    const hudScoreValue = document.getElementById("hud-score-value");
+    const hudTotalPeople = document.getElementById("hud-total-people");
+    const hudEvacuatedPeople = document.getElementById("hud-evacuated-people");
+    const hudRemainingPeople = document.getElementById("hud-remaining-people");
+    const hudHazardCard = document.getElementById("hud-hazard-card");
     const hudHazardBadge = document.getElementById("hud-hazard-badge");
+    const hudHazardWarning = document.getElementById("hud-hazard-warning");
     const hudUnitRoster = document.getElementById("hud-unit-roster");
     const hudCanvasSize = document.getElementById("hud-canvas-size");
+
+    let lastRosterKey = "";
 
     const levelCards = Array.from(document.querySelectorAll(".level-card"));
     const previewCanvases = Array.from(document.querySelectorAll(".level-preview-canvas"));
@@ -90,8 +100,11 @@
       if (selectedLevelNameEl) {
         selectedLevelNameEl.textContent = `${level.code.replace("LEVEL ", "Level ")} — ${level.name}`;
       }
+      if (hudLevelBadge) {
+        hudLevelBadge.textContent = level.code;
+      }
       if (hudLevelTitle) {
-        hudLevelTitle.textContent = `${level.code} — ${level.name.toUpperCase()}`;
+        hudLevelTitle.textContent = level.name.toUpperCase();
       }
     }
 
@@ -109,9 +122,13 @@
       }
       if (hudStateBadge) {
         hudStateBadge.textContent = `STATE: ${state}`;
+        hudStateBadge.classList.toggle("hud-pill--danger", state === NS.GAME_STATES.GAME_OVER);
+      }
+      if (hudLevelBadge && currentLevel) {
+        hudLevelBadge.textContent = currentLevel.code;
       }
       if (hudLevelTitle && currentLevel) {
-        hudLevelTitle.textContent = `${currentLevel.code} — ${currentLevel.name.toUpperCase()}`;
+        hudLevelTitle.textContent = currentLevel.name.toUpperCase();
       }
       if (hudCanvasSize) {
         const logical = levelManager.getLogicalSize();
@@ -123,6 +140,15 @@
       if (!hudUnitRoster || !Array.isArray(units)) {
         return;
       }
+
+      const rosterKey = units
+        .map((u) => `${u.id}:${u.evacuated ? 1 : 0}:${u.selected ? 1 : 0}:${u.assignedExitId || ""}`)
+        .join("|");
+
+      if (rosterKey === lastRosterKey) {
+        return;
+      }
+      lastRosterKey = rosterKey;
 
       hudUnitRoster.innerHTML = "";
       units.forEach((unit) => {
@@ -147,15 +173,63 @@
     }
 
     function syncHudControls(info) {
-      if (hudEvacProgress && info.stats) {
-        hudEvacProgress.textContent = `EVACUATED: ${info.stats.evacuated}/${info.stats.total} • REMAINING: ${info.stats.remaining}`;
+      if (hudLevelBadge && info.level) {
+        hudLevelBadge.textContent = info.level.code;
+      }
+      if (hudLevelTitle && info.level) {
+        hudLevelTitle.textContent = info.level.name.toUpperCase();
+      }
+
+      if (hudTimerValue && typeof info.formattedTime === "string") {
+        hudTimerValue.textContent = info.formattedTime;
+      }
+      if (hudTimerCard && typeof info.timeRemaining === "number") {
+        const sec = Math.ceil(info.timeRemaining);
+        hudTimerCard.classList.toggle("hud-stat-card--warn", sec <= 25 && sec > 10);
+        hudTimerCard.classList.toggle("hud-stat-card--critical", sec <= 10);
+      }
+
+      if (hudScoreValue && typeof info.score === "number") {
+        hudScoreValue.textContent = String(info.score);
+      }
+
+      if (info.stats) {
+        if (hudTotalPeople) {
+          hudTotalPeople.textContent = String(info.stats.total);
+        }
+        if (hudEvacuatedPeople) {
+          hudEvacuatedPeople.textContent = String(info.stats.evacuated);
+        }
+        if (hudRemainingPeople) {
+          hudRemainingPeople.textContent = String(info.stats.remaining);
+        }
       }
 
       if (hudHazardBadge && info.hazardStats) {
         const hz = info.hazardStats;
-        hudHazardBadge.textContent = `HAZARDS: ${hz.total} ZONES (${hz.severity})`;
-        hudHazardBadge.classList.toggle("hud-pill--hazard-moderate", hz.severity === "MODERATE");
-        hudHazardBadge.classList.toggle("hud-pill--hazard-high", hz.severity === "HIGH");
+        hudHazardBadge.textContent = `${hz.total} ZONES (${hz.severity})`;
+        hudHazardBadge.classList.toggle("hud-stat-card__value--amber", hz.severity === "LOW");
+        hudHazardBadge.classList.toggle("hud-stat-card__value--orange", hz.severity === "MODERATE");
+        hudHazardBadge.classList.toggle("hud-stat-card__value--red", hz.severity === "HIGH");
+      }
+
+      if (hudHazardCard && info.hazardStats) {
+        const hz = info.hazardStats;
+        const hasAlert = Boolean(info.hazardWarningText);
+        hudHazardCard.classList.toggle("hud-stat-card--warn", hz.severity === "MODERATE" && !hasAlert);
+        hudHazardCard.classList.toggle("hud-stat-card--critical", hz.severity === "HIGH" || hasAlert);
+      }
+
+      if (hudHazardWarning && info.hazardStats) {
+        if (info.hazardWarningText) {
+          hudHazardWarning.textContent = info.hazardWarningText;
+        } else if (info.hazardStats.severity === "HIGH") {
+          hudHazardWarning.textContent = "CRITICAL — ROUTES AT RISK";
+        } else if (info.hazardStats.severity === "MODERATE") {
+          hudHazardWarning.textContent = "WARNING — SPREADING";
+        } else {
+          hudHazardWarning.textContent = "MONITORING SPREAD";
+        }
       }
 
       if (hudSelectedBadge) {

@@ -34,6 +34,12 @@
       this.lastFrameTime = 0;
       this.pulsePhase = 0;
 
+      this.score = 0;
+      this.timeLimit = 90;
+      this.timeRemaining = 90;
+      this.hazardWarningText = "";
+      this.hazardWarningTimer = 0;
+
       this.clickRipples = [];
       this.blockedNotices = [];
       this.exitNotices = [];
@@ -63,6 +69,30 @@
       return this.state;
     }
 
+    getScore() {
+      return this.score;
+    }
+
+    getTimeRemaining() {
+      return this.timeRemaining;
+    }
+
+    getDisplaySeconds(seconds) {
+      return Math.max(0, Math.ceil(Number(Math.max(0, seconds).toFixed(3))));
+    }
+
+    formatTime(seconds) {
+      const clamped = this.getDisplaySeconds(seconds);
+      const mins = Math.floor(clamped / 60);
+      const secs = clamped % 60;
+      return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    }
+
+    setHazardWarning(message, duration) {
+      this.hazardWarningText = message || "";
+      this.hazardWarningTimer = duration || 2.2;
+    }
+
     setState(nextState) {
       if (!Object.prototype.hasOwnProperty.call(GAME_STATES, nextState)) {
         return;
@@ -73,7 +103,8 @@
       const shouldRunLoop =
         this.state === GAME_STATES.READY ||
         this.state === GAME_STATES.ACTIVE ||
-        this.state === GAME_STATES.COMPLETE;
+        this.state === GAME_STATES.COMPLETE ||
+        this.state === GAME_STATES.GAME_OVER;
 
       if (shouldRunLoop) {
         this.startRenderLoop();
@@ -97,6 +128,11 @@
           activeUnits: this.playerManager.getActiveUnits(),
           stats: this.playerManager.getStats(),
           hazardStats: this.hazardSystem ? this.hazardSystem.getStats() : null,
+          hazardWarningText: this.hazardWarningText,
+          score: this.score,
+          timeLimit: this.timeLimit,
+          timeRemaining: this.timeRemaining,
+          formattedTime: this.formatTime(this.timeRemaining),
           selectAllMode: this.playerManager.isSelectAllMode()
         });
       }
@@ -105,6 +141,11 @@
     selectLevel(levelId) {
       const level = this.levelManager.setCurrentLevel(levelId);
       this.selectedLevelId = level.id;
+      this.score = 0;
+      this.timeLimit = typeof level.timeLimit === "number" ? level.timeLimit : 90;
+      this.timeRemaining = this.timeLimit;
+      this.hazardWarningText = "";
+      this.hazardWarningTimer = 0;
       this.clickRipples = [];
       this.blockedNotices = [];
       this.exitNotices = [];
@@ -181,6 +222,11 @@
             : result.type === "route_blocked"
             ? "ROUTE BLOCKED"
             : "BLOCKED";
+        if (result.type === "danger") {
+          this.setHazardWarning("DANGER ZONE — ENTRY BLOCKED", 2.0);
+        } else if (result.type === "route_blocked") {
+          this.setHazardWarning("ROUTE BLOCKED BY HAZARD", 2.2);
+        }
         this.blockedNotices.push({
           x: result.x || x,
           y: result.y || y,
@@ -209,6 +255,7 @@
           maxLife: 0.55
         });
       } else if (result.type === "route_blocked") {
+        this.setHazardWarning("ALL EXIT ROUTES BLOCKED", 2.2);
         const active = this.playerManager.getTargetedUnits(options && options.commandAll);
         active.forEach((u) => {
           this.blockedNotices.push({
@@ -257,7 +304,8 @@
         if (
           this.state === GAME_STATES.READY ||
           this.state === GAME_STATES.ACTIVE ||
-          this.state === GAME_STATES.COMPLETE
+          this.state === GAME_STATES.COMPLETE ||
+          this.state === GAME_STATES.GAME_OVER
         ) {
           this.rafId = requestAnimationFrame(tick);
         }
@@ -297,17 +345,31 @@
         }))
         .filter((n) => n.life > 0);
 
+      if (this.hazardWarningTimer > 0) {
+        this.hazardWarningTimer = Math.max(0, this.hazardWarningTimer - dt);
+        if (this.hazardWarningTimer === 0 && this.hazardWarningText) {
+          this.hazardWarningText = "";
+          this.emitHudUpdate();
+        }
+      }
+
       if (this.state === GAME_STATES.ACTIVE && this.playerManager) {
         const level = this.levelManager.getCurrentLevel();
         const prevSelectedCount = this.playerManager.getSelectedUnits().length;
+        const prevDisplaySecond = this.getDisplaySeconds(this.timeRemaining);
         let evacuatedThisFrame = false;
         let hazardsChanged = false;
+
+        // Countdown timer update
+        this.timeRemaining = Math.max(0, this.timeRemaining - dt);
+        const timerSecondChanged = this.getDisplaySeconds(this.timeRemaining) !== prevDisplaySecond;
 
         if (this.hazardSystem) {
           hazardsChanged = this.hazardSystem.update(dt);
           if (hazardsChanged) {
             this.playerManager.rerouteForHazards(level, {
               onRouteBlocked: (unit) => {
+                this.setHazardWarning(`${unit.label} ROUTE BLOCKED`, 2.4);
                 this.blockedNotices.push({
                   x: unit.x,
                   y: unit.y - 18,
@@ -323,13 +385,16 @@
         this.playerManager.update(dt, level, this.logicalSize, {
           onUnitExited: (unit, exit) => {
             evacuatedThisFrame = true;
+            const unitPoints = 200 + Math.floor(this.timeRemaining) * 2;
+            this.score += unitPoints;
+
             const cx = exit.x + exit.w / 2;
             const cy = exit.y + exit.h / 2;
             this.evacFlashes.push({ x: cx, y: cy, life: 0.7, maxLife: 0.7 });
             this.exitNotices.push({
               x: cx,
               y: cy,
-              text: `${unit.label} EVACUATED`,
+              text: `${unit.label} +${unitPoints}`,
               life: 1.5,
               maxLife: 1.5
             });
@@ -338,10 +403,15 @@
 
         const remaining = this.playerManager.getActiveUnits();
         if (remaining.length === 0) {
+          const timeBonus = Math.floor(this.timeRemaining) * 10;
+          this.score += timeBonus;
           this.setState(GAME_STATES.COMPLETE);
+        } else if (this.timeRemaining <= 0) {
+          this.setState(GAME_STATES.GAME_OVER);
         } else if (
           evacuatedThisFrame ||
           hazardsChanged ||
+          timerSecondChanged ||
           this.playerManager.getSelectedUnits().length !== prevSelectedCount
         ) {
           this.emitHudUpdate();
@@ -499,8 +569,8 @@
 
       if (this.state === GAME_STATES.COMPLETE && this.playerManager) {
         const stats = this.playerManager.getStats();
-        const boxW = 460;
-        const boxH = 74;
+        const boxW = 480;
+        const boxH = 84;
         const boxX = (width - boxW) / 2;
         const boxY = (height - boxH) / 2;
 
@@ -515,9 +585,9 @@
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(
-          `${level.code} EVACUATED — ${stats.evacuated}/${stats.total} OCCUPANTS SAFE`,
+          `${level.code} EVACUATED — ${stats.evacuated}/${stats.total} SAFE | SCORE: ${this.score}`,
           width / 2,
-          boxY + 26
+          boxY + 28
         );
 
         ctx.fillStyle = "#cbd5e1";
@@ -525,7 +595,37 @@
         ctx.fillText(
           "Click RESET UNITS (R) to replay or BACK TO BRIEFING (ESC)",
           width / 2,
-          boxY + 50
+          boxY + 56
+        );
+      } else if (this.state === GAME_STATES.GAME_OVER && this.playerManager) {
+        const stats = this.playerManager.getStats();
+        const boxW = 480;
+        const boxH = 84;
+        const boxX = (width - boxW) / 2;
+        const boxY = (height - boxH) / 2;
+
+        ctx.fillStyle = "rgba(12, 15, 19, 0.94)";
+        ctx.fillRect(boxX, boxY, boxW, boxH);
+        ctx.strokeStyle = "#e63946";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+        ctx.fillStyle = "#ff4d5a";
+        ctx.font = "700 15px Consolas, monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(
+          `TIME EXPIRED — ${stats.evacuated}/${stats.total} EVACUATED | SCORE: ${this.score}`,
+          width / 2,
+          boxY + 28
+        );
+
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font = "600 11px Consolas, monospace";
+        ctx.fillText(
+          "Click RESET UNITS (R) to retry or BACK TO BRIEFING (ESC)",
+          width / 2,
+          boxY + 56
         );
       }
 
