@@ -1077,6 +1077,20 @@ body {
   border-color: var(--emergency-red);
 }
 
+.endgame-card--intro {
+  border-color: var(--amber-warn);
+}
+
+.endgame-badge--intro {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+}
+
+.endgame-card--intro .endgame-stat__value {
+  color: #fbbf24;
+}
+
 .endgame-badge {
   padding: 4px 12px;
   border-radius: 4px;

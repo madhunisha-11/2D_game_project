@@ -145,12 +145,12 @@
                 ></canvas>
               </div>
               <div class="level-card__body">
-                <h3 class="level-card__title">Sector B: East Wing Offices</h3>
-                <p class="level-card__desc">Partitioned office suites linked by central hallways and north-south emergency exits.</p>
+                <h3 class="level-card__title">Sector B: Research &amp; Ops Wing</h3>
+                <p class="level-card__desc">Challenge wing: 6 occupants, blocked passage, dual exits, and competing hazard patterns.</p>
                 <div class="level-card__specs">
                   <span>Exits: 2</span>
-                  <span>Difficulty: Easy</span>
-                  <span>Single-Screen</span>
+                  <span>Difficulty: Challenge</span>
+                  <span>6 Occupants</span>
                 </div>
               </div>
             </button>
@@ -318,8 +318,40 @@
               </div>
 
               <div class="endgame-actions">
+                <button id="endgame-next-btn" class="btn btn--primary" type="button" hidden>NEXT LEVEL: LEVEL 2</button>
                 <button id="endgame-restart-btn" class="btn btn--primary" type="button">RESTART</button>
                 <button id="endgame-menu-btn" class="btn btn--ghost" type="button">MAIN MENU</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Level 2 Introduction Screen -->
+          <div id="level-intro-overlay" class="endgame-overlay" role="dialog" aria-labelledby="level-intro-title" hidden>
+            <div class="endgame-card endgame-card--intro">
+              <span class="endgame-badge endgame-badge--intro" id="level-intro-badge">LEVEL 2 BRIEFING</span>
+              <h2 class="endgame-title" id="level-intro-title">SECTOR B: RESEARCH &amp; OPS WING</h2>
+              <p class="endgame-reason" id="level-intro-desc">
+                Multi-loop research wing with 6 occupants, blocked south-west passage, and competing Corridor Surge + Room Outbreak hazard patterns.
+              </p>
+
+              <div class="endgame-stats">
+                <div class="endgame-stat">
+                  <span class="endgame-stat__label">OCCUPANTS</span>
+                  <strong class="endgame-stat__value" id="level-intro-people">6</strong>
+                </div>
+                <div class="endgame-stat">
+                  <span class="endgame-stat__label">TIMER</span>
+                  <strong class="endgame-stat__value" id="level-intro-time">01:10</strong>
+                </div>
+                <div class="endgame-stat">
+                  <span class="endgame-stat__label">HAZARD PATTERNS</span>
+                  <strong class="endgame-stat__value" id="level-intro-hazards">2 PATTERNS</strong>
+                </div>
+              </div>
+
+              <div class="endgame-actions">
+                <button id="level-intro-start-btn" class="btn btn--primary" type="button">START LEVEL 2</button>
+                <button id="level-intro-menu-btn" class="btn btn--ghost" type="button">MAIN MENU</button>
               </div>
             </div>
           </div>
@@ -328,7 +360,7 @@
 
       <footer class="hud-footer">
         <span>Canvas Resolution: <strong id="hud-canvas-size">960 &times; 540</strong> (Fixed Camera)</span>
-        <span>Click person (or <kbd>1</kbd>-<kbd>5</kbd>) to select &bull; Click floor or green EXIT to route &bull; <kbd>E</kbd> nearest exit &bull; <kbd>R</kbd> reset &bull; <kbd>ESC</kbd> menu</span>
+        <span>Click person (or <kbd>1</kbd>-<kbd>6</kbd>) to select &bull; Click floor or green EXIT to route &bull; <kbd>E</kbd> nearest exit &bull; <kbd>R</kbd> reset &bull; <kbd>ESC</kbd> menu</span>
       </footer>
     </section>
   </div>

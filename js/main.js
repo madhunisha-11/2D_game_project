@@ -52,8 +52,19 @@
     const endgameFinalScore = document.getElementById("endgame-final-score");
     const endgameFinalEvac = document.getElementById("endgame-final-evac");
     const endgameFinalTime = document.getElementById("endgame-final-time");
+    const endgameNextBtn = document.getElementById("endgame-next-btn");
     const endgameRestartBtn = document.getElementById("endgame-restart-btn");
     const endgameMenuBtn = document.getElementById("endgame-menu-btn");
+
+    const levelIntroOverlay = document.getElementById("level-intro-overlay");
+    const levelIntroBadge = document.getElementById("level-intro-badge");
+    const levelIntroTitle = document.getElementById("level-intro-title");
+    const levelIntroDesc = document.getElementById("level-intro-desc");
+    const levelIntroPeople = document.getElementById("level-intro-people");
+    const levelIntroTime = document.getElementById("level-intro-time");
+    const levelIntroHazards = document.getElementById("level-intro-hazards");
+    const levelIntroStartBtn = document.getElementById("level-intro-start-btn");
+    const levelIntroMenuBtn = document.getElementById("level-intro-menu-btn");
 
     const tutorialBanner = document.getElementById("tutorial-banner");
     const tutorialStepBadge = document.getElementById("tutorial-step-badge");
@@ -268,7 +279,46 @@
 
       renderUnitRoster(info.units);
       syncTutorialBanner(info);
+      syncLevelIntroOverlay(info);
       syncEndgameOverlay(info);
+    }
+
+    function syncLevelIntroOverlay(info) {
+      if (!levelIntroOverlay) {
+        return;
+      }
+
+      const showIntro =
+        info.state === NS.GAME_STATES.READY &&
+        info.level &&
+        Boolean(info.level.hasIntro);
+
+      levelIntroOverlay.hidden = !showIntro;
+      if (!showIntro) {
+        return;
+      }
+
+      if (levelIntroBadge) {
+        levelIntroBadge.textContent = `${info.level.code} BRIEFING`;
+      }
+      if (levelIntroTitle) {
+        levelIntroTitle.textContent = info.level.name.toUpperCase();
+      }
+      if (levelIntroDesc) {
+        levelIntroDesc.textContent = info.level.introSummary || info.level.description;
+      }
+      if (levelIntroPeople && info.stats) {
+        levelIntroPeople.textContent = String(info.stats.total);
+      }
+      if (levelIntroTime) {
+        levelIntroTime.textContent = info.formattedTime || "01:10";
+      }
+      if (levelIntroHazards) {
+        const patterns = new Set(
+          ((info.level.hazardConfig && info.level.hazardConfig.seeds) || []).map((s) => s.pattern || "radial")
+        );
+        levelIntroHazards.textContent = `${Math.max(1, patterns.size)} PATTERNS`;
+      }
     }
 
     function syncTutorialBanner(info) {
@@ -351,6 +401,10 @@
       if (endgameFinalTime) {
         endgameFinalTime.textContent = info.formattedTime || "00:00";
       }
+      if (endgameNextBtn) {
+        const hasNext = isVictory && info.level && info.level.id === 1;
+        endgameNextBtn.hidden = !hasNext;
+      }
     }
 
     // Landing & Navigation Bindings
@@ -392,6 +446,14 @@
       });
     }
 
+    if (endgameNextBtn) {
+      endgameNextBtn.addEventListener("click", function () {
+        if (game.goToNextLevel()) {
+          updateLevelSelectionUI(levelManager.getCurrentLevel());
+        }
+      });
+    }
+
     if (endgameRestartBtn) {
       endgameRestartBtn.addEventListener("click", function () {
         game.resetCurrentLevel();
@@ -400,6 +462,18 @@
 
     if (endgameMenuBtn) {
       endgameMenuBtn.addEventListener("click", function () {
+        game.returnToLanding();
+      });
+    }
+
+    if (levelIntroStartBtn) {
+      levelIntroStartBtn.addEventListener("click", function () {
+        game.startFromIntro();
+      });
+    }
+
+    if (levelIntroMenuBtn) {
+      levelIntroMenuBtn.addEventListener("click", function () {
         game.returnToLanding();
       });
     }
@@ -441,7 +515,7 @@
         game.toggleSelectAllUnits();
       } else if (event.key === "e" || event.key === "E") {
         game.evacuateToNearestExit();
-      } else if (event.key >= "1" && event.key <= "5") {
+      } else if (event.key >= "1" && event.key <= "9") {
         game.selectUnitById(`P${event.key}`);
       }
     });

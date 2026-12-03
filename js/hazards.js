@@ -14,6 +14,11 @@
     FIRE: "fire"
   });
 
+  const HAZARD_PATTERNS = Object.freeze({
+    RADIAL: "radial",
+    CORRIDOR: "corridor"
+  });
+
   function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
   }
@@ -52,6 +57,7 @@
       this.cy = this.y + cellSize / 2;
 
       this.type = type;
+      this.pattern = cfg.pattern || HAZARD_PATTERNS.RADIAL;
       this.intensity = cfg.intensity;
       this.smokeBlockThreshold = cfg.smokeBlockThreshold;
       this.smokeToFireTime = cfg.smokeToFireTime;
@@ -109,11 +115,21 @@
         const col = clamp(Math.floor(seed.x / this.cellSize), 0, this.cols - 1);
         const row = clamp(Math.floor(seed.y / this.cellSize), 0, this.rows - 1);
         this.addOrUpgradeCell(col, row, seed.type || HAZARD_TYPES.FIRE, {
+          pattern: seed.pattern || HAZARD_PATTERNS.RADIAL,
           intensity: seed.type === HAZARD_TYPES.SMOKE ? 0.45 : 0.72
         });
       });
 
       this.gridDirty = true;
+    }
+
+    setPatternOverride(patternName) {
+      if (!this.config || !patternName) {
+        return;
+      }
+      this.cells.forEach((cell) => {
+        cell.pattern = patternName;
+      });
     }
 
     addOrUpgradeCell(col, row, type, overrides) {
@@ -129,6 +145,7 @@
       }
 
       const cell = new HazardCell(col, row, this.cellSize, type, {
+        pattern: overrides && overrides.pattern ? overrides.pattern : HAZARD_PATTERNS.RADIAL,
         intensity: overrides && typeof overrides.intensity === "number"
           ? overrides.intensity
           : type === HAZARD_TYPES.FIRE
@@ -159,10 +176,16 @@
         return false;
       }
 
-      // Do not spawn inside structural walls or static blocked blocks
+      // Do not spawn inside structural walls or static blocked areas
       const walls = Array.isArray(this.level.walls) ? this.level.walls : [];
       for (let i = 0; i < walls.length; i++) {
         if (pointInRect(cx, cy, walls[i])) {
+          return false;
+        }
+      }
+      const blocked = Array.isArray(this.level.blockedAreas) ? this.level.blockedAreas : [];
+      for (let i = 0; i < blocked.length; i++) {
+        if (pointInRect(cx, cy, blocked[i])) {
           return false;
         }
       }
@@ -262,11 +285,21 @@
           const nr = cell.row + d[1];
           const nKey = `${nc},${nr}`;
           if (!this.cells.has(nKey) && this.canSpreadBetween(cell, nc, nr)) {
+            let patternBoost = 0;
+            if (cell.pattern === HAZARD_PATTERNS.CORRIDOR) {
+              // Corridor surge prioritizes horizontal corridor sweeps & fast expansion
+              patternBoost = d[0] !== 0 ? 3 : 0;
+            } else {
+              // Radial pattern prioritizes balanced 4-way room & crossway expansion
+              patternBoost = 1;
+            }
+
             candidates.push({
               col: nc,
               row: nr,
+              pattern: cell.pattern,
               sourceType: cell.type,
-              priority: cell.type === HAZARD_TYPES.FIRE ? 2 : 1,
+              priority: (cell.type === HAZARD_TYPES.FIRE ? 2 : 1) + patternBoost,
               seed: (nc * 13 + nr * 29 + Math.floor(this.animTime * 10)) % 97
             });
           }
@@ -277,19 +310,55 @@
         return false;
       }
 
-      // Deterministic balanced spread prioritization (fire fronts expand first)
-      candidates.sort((a, b) => b.priority - a.priority || a.seed - b.seed);
+      // Group by pattern so competing hazard patterns advance in parallel without starving each other
+      const buckets = new Map();
+      candidates.forEach((cand) => {
+        if (!buckets.has(cand.pattern)) {
+          buckets.set(cand.pattern, []);
+        }
+        buckets.get(cand.pattern).push(cand);
+      });
 
-      const count = Math.min(this.config.spreadPerStep || 1, candidates.length);
+      const bucketLists = Array.from(buckets.values());
+      bucketLists.forEach((list) => {
+        list.sort((a, b) => b.priority - a.priority || a.seed - b.seed);
+      });
+
+      const picks = [];
+      const seenKeys = new Set();
+      const targetCount = this.config.spreadPerStep || 1;
+      let round = 0;
+
+      while (picks.length < targetCount) {
+        let addedInRound = false;
+        for (let b = 0; b < bucketLists.length && picks.length < targetCount; b++) {
+          const list = bucketLists[b];
+          while (list.length > 0) {
+            const candidate = list.shift();
+            const cKey = `${candidate.col},${candidate.row}`;
+            if (!seenKeys.has(cKey)) {
+              seenKeys.add(cKey);
+              picks.push(candidate);
+              addedInRound = true;
+              break;
+            }
+          }
+        }
+        round++;
+        if (!addedInRound || round > targetCount + 2) {
+          break;
+        }
+      }
+
       let impassableAdded = false;
-
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < picks.length; i++) {
         if (this.cells.size >= this.config.maxCells) {
           break;
         }
-        const pick = candidates[i];
+        const pick = picks[i];
         // Fire spreads as dense/forming smoke ahead of the flame front
         const newCell = this.addOrUpgradeCell(pick.col, pick.row, HAZARD_TYPES.SMOKE, {
+          pattern: pick.pattern,
           intensity: pick.sourceType === HAZARD_TYPES.FIRE ? 0.45 : 0.25
         });
         if (newCell.isImpassable()) {
@@ -442,5 +511,6 @@
 
   global.BuildingEvac = global.BuildingEvac || {};
   global.BuildingEvac.HAZARD_TYPES = HAZARD_TYPES;
+  global.BuildingEvac.HAZARD_PATTERNS = HAZARD_PATTERNS;
   global.BuildingEvac.HazardSystem = HazardSystem;
 })(window);

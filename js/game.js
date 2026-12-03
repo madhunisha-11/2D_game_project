@@ -277,8 +277,29 @@
 
     enterCanvasEnvironment() {
       this.configureCanvas();
-      this.selectLevel(this.selectedLevelId);
-      this.setState(GAME_STATES.ACTIVE);
+      const level = this.selectLevel(this.selectedLevelId);
+      if (level && level.hasIntro) {
+        this.setState(GAME_STATES.READY);
+      } else {
+        this.setState(GAME_STATES.ACTIVE);
+      }
+    }
+
+    startFromIntro() {
+      if (this.state === GAME_STATES.READY) {
+        this.setState(GAME_STATES.ACTIVE);
+      }
+    }
+
+    goToNextLevel() {
+      const levels = this.levelManager.getAllLevels();
+      const next = levels.find((l) => l.id === this.selectedLevelId + 1);
+      if (!next) {
+        return false;
+      }
+      this.selectedLevelId = next.id;
+      this.enterCanvasEnvironment();
+      return true;
     }
 
     resetCurrentLevel() {

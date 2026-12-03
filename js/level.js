@@ -80,75 +80,89 @@
     2: {
       id: 2,
       code: "LEVEL 2",
-      name: "Sector B: East Wing Offices",
-      difficulty: "Easy",
-      timeLimit: 75,
-      description: "Partitioned office suites linked by central hallways and north-south emergency exits.",
+      name: "Sector B: Research & Ops Wing",
+      difficulty: "Challenging",
+      isTutorial: false,
+      hasIntro: true,
+      introSummary: "Multi-loop research wing with 6 occupants, blocked south-west passage, and competing Corridor Surge + Room Outbreak hazard patterns.",
+      timeLimit: 70,
+      description: "Multi-corridor lab & office loop with 6 occupants, blocked passage, and competing hazard patterns.",
       bounds: { x: 40, y: 40, w: 880, h: 460 },
       rooms: [
-        { x: 56, y: 56, w: 174, h: 207, label: "SUITE 201", tint: "rgba(56, 189, 248, 0.05)" },
-        { x: 56, y: 277, w: 174, h: 207, label: "SUITE 202", tint: "rgba(167, 139, 250, 0.05)" },
-        { x: 730, y: 56, w: 174, h: 207, label: "SUITE 203", tint: "rgba(45, 212, 191, 0.05)" },
-        { x: 730, y: 277, w: 174, h: 207, label: "SUITE 204", tint: "rgba(251, 113, 133, 0.05)" }
+        { x: 56, y: 56, w: 208, h: 140, label: "LAB A", tint: "rgba(56, 189, 248, 0.05)" },
+        { x: 56, y: 344, w: 208, h: 140, label: "SERVER RM", tint: "rgba(167, 139, 250, 0.05)" },
+        { x: 374, y: 162, w: 228, h: 102, label: "CONTROL RM", tint: "rgba(245, 158, 11, 0.05)" },
+        { x: 374, y: 278, w: 228, h: 100, label: "ARCHIVE", tint: "rgba(45, 212, 191, 0.05)" },
+        { x: 696, y: 56, w: 208, h: 140, label: "EXEC SUITE", tint: "rgba(251, 113, 133, 0.05)" },
+        { x: 696, y: 344, w: 208, h: 140, label: "MED BAY", tint: "rgba(34, 197, 94, 0.05)" }
       ],
       corridors: [
-        { x: 246, y: 56, w: 468, h: 428, label: "CENTRAL HALLWAY" }
+        { x: 280, y: 56, w: 400, h: 92, label: "NORTH CORRIDOR" },
+        { x: 358, y: 392, w: 322, h: 92, label: "SOUTH CORRIDOR" },
+        { x: 56, y: 210, w: 302, h: 120, label: "WEST CROSSWAY" },
+        { x: 618, y: 210, w: 286, h: 120, label: "EAST CROSSWAY" }
       ],
       walls: [
-        // Outer perimeter walls (North & South exits at x: 420..540)
+        // Outer perimeter walls (North Exit at x: 420..540, East Exit at y: 220..320)
         { x: 40, y: 40, w: 380, h: 16 },
         { x: 540, y: 40, w: 380, h: 16 },
-        { x: 40, y: 484, w: 380, h: 16 },
-        { x: 540, y: 484, w: 380, h: 16 },
+        { x: 40, y: 484, w: 880, h: 16 },
         { x: 40, y: 40, w: 16, h: 460 },
-        { x: 904, y: 40, w: 16, h: 460 },
+        { x: 904, y: 40, w: 16, h: 180 },
+        { x: 904, y: 320, w: 16, h: 180 },
 
-        // Left office suites (Suites 201 & 202)
-        { x: 230, y: 56, w: 16, h: 94 },
-        { x: 230, y: 230, w: 16, h: 80 },
-        { x: 230, y: 390, w: 16, h: 94 },
-        { x: 56, y: 263, w: 174, h: 14 },
+        // Left Wing: LAB A & SERVER RM (with alternate North & Crossway doors)
+        { x: 56, y: 196, w: 136, h: 14 },
+        { x: 264, y: 56, w: 16, h: 72 },
+        { x: 56, y: 330, w: 136, h: 14 },
+        { x: 264, y: 330, w: 16, h: 154 },
 
-        // Central atrium dividers & island
-        { x: 340, y: 120, w: 16, h: 110 },
-        { x: 340, y: 310, w: 16, h: 110 },
-        { x: 604, y: 120, w: 16, h: 110 },
-        { x: 604, y: 310, w: 16, h: 110 },
-        { x: 446, y: 245, w: 68, h: 50 },
+        // Central Atrium Loop: CONTROL RM & ARCHIVE
+        { x: 358, y: 148, w: 16, h: 82 },
+        { x: 358, y: 310, w: 16, h: 82 },
+        { x: 602, y: 148, w: 16, h: 82 },
+        { x: 602, y: 310, w: 16, h: 82 },
+        { x: 358, y: 148, w: 84, h: 14 },
+        { x: 522, y: 148, w: 96, h: 14 },
+        { x: 358, y: 378, w: 84, h: 14 },
+        { x: 522, y: 378, w: 96, h: 14 },
+        { x: 374, y: 264, w: 72, h: 14 },
+        { x: 522, y: 264, w: 80, h: 14 },
 
-        // Right office suites (Suites 203 & 204)
-        { x: 714, y: 56, w: 16, h: 94 },
-        { x: 714, y: 230, w: 16, h: 80 },
-        { x: 714, y: 390, w: 16, h: 94 },
-        { x: 730, y: 263, w: 174, h: 14 }
+        // Right Wing: EXEC SUITE & MED BAY
+        { x: 680, y: 56, w: 16, h: 72 },
+        { x: 768, y: 196, w: 136, h: 14 },
+        { x: 768, y: 330, w: 136, h: 14 },
+        { x: 680, y: 412, w: 16, h: 72 }
       ],
       blockedAreas: [
-        { x: 56, y: 438, w: 60, h: 46, label: "BLOCKED" }
+        { x: 280, y: 414, w: 78, h: 70, label: "BLOCKED" }
       ],
       exits: [
         { id: "EXIT-N", x: 420, y: 30, w: 120, h: 32, label: "EXIT", side: "north" },
-        { id: "EXIT-S", x: 420, y: 478, w: 120, h: 32, label: "EXIT", side: "south" }
+        { id: "EXIT-E", x: 898, y: 220, w: 32, h: 100, label: "EXIT", side: "east" }
       ],
       evacueeSpawns: [
-        { id: "P1", label: "P1", role: "Manager", color: "#38bdf8", x: 135, y: 135 },
-        { id: "P2", label: "P2", role: "Analyst", color: "#f59e0b", x: 165, y: 375 },
-        { id: "P3", label: "P3", role: "Engineer", color: "#a78bfa", x: 815, y: 135 },
-        { id: "P4", label: "P4", role: "Intern", color: "#2dd4bf", x: 815, y: 390 },
-        { id: "P5", label: "P5", role: "Visitor", color: "#fb7185", x: 480, y: 160 }
+        { id: "P1", label: "P1", role: "Manager", color: "#38bdf8", x: 155, y: 125 },
+        { id: "P2", label: "P2", role: "Analyst", color: "#f59e0b", x: 155, y: 415 },
+        { id: "P3", label: "P3", role: "Engineer", color: "#a78bfa", x: 482, y: 210 },
+        { id: "P4", label: "P4", role: "Medic", color: "#2dd4bf", x: 795, y: 415 },
+        { id: "P5", label: "P5", role: "Director", color: "#fb7185", x: 795, y: 120 },
+        { id: "P6", label: "P6", role: "Tech", color: "#eab308", x: 482, y: 328 }
       ],
       hazardConfig: {
-        spreadInterval: 1.75,
+        spreadInterval: 1.55,
         spreadPerStep: 2,
-        maxCells: 64,
+        maxCells: 68,
         smokeBlockThreshold: 0.34,
         smokeToFireTime: 3.6,
         seeds: [
-          { x: 375, y: 345, type: "fire" },
-          { x: 865, y: 105, type: "fire" },
-          { x: 555, y: 225, type: "smoke" }
+          { x: 315, y: 105, type: "fire", pattern: "corridor" },
+          { x: 645, y: 270, type: "smoke", pattern: "radial" },
+          { x: 855, y: 155, type: "fire", pattern: "radial" }
         ]
       },
-      responderSpawn: { x: 480, y: 160 }
+      responderSpawn: { x: 482, y: 210 }
     }
   };
 
