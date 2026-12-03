@@ -120,7 +120,7 @@
         });
       });
 
-      this.gridDirty = true;
+      this.gridDirty = false;
     }
 
     setPatternOverride(patternName) {
@@ -451,12 +451,12 @@
           ctx.strokeRect(cell.x + 0.5, cell.y + 0.5, cell.w - 1, cell.h - 1);
         }
 
-        // Smoke layer (present on smoke cells and softly above fire cells)
-        const driftX = Math.sin(t * 1.9 + cell.seed) * 3.5;
-        const driftY = Math.cos(t * 1.5 + cell.seed * 0.7) * 2.5;
+        // Multi-puff drifting rising smoke plume
+        const driftX = Math.sin(t * 2.1 + cell.seed) * 4.2;
+        const driftY = Math.cos(t * 1.7 + cell.seed * 0.7) * 2.8 - ((t * 4 + cell.seed) % 6) * 0.35;
         const smokeAlpha =
           cell.type === HAZARD_TYPES.SMOKE
-            ? 0.28 + cell.intensity * 0.42
+            ? 0.26 + cell.intensity * 0.42
             : 0.22;
         const smokeR =
           cell.type === HAZARD_TYPES.SMOKE
@@ -466,36 +466,41 @@
         ctx.fillStyle = `rgba(148, 163, 184, ${smokeAlpha.toFixed(2)})`;
         ctx.beginPath();
         ctx.arc(cell.cx + driftX, cell.cy + driftY, smokeR, 0, Math.PI * 2);
-        ctx.arc(cell.cx - driftX * 0.7, cell.cy - driftY * 0.7, smokeR * 0.72, 0, Math.PI * 2);
+        ctx.arc(cell.cx - driftX * 0.75, cell.cy - driftY * 0.5, smokeR * 0.72, 0, Math.PI * 2);
+        ctx.arc(cell.cx + driftY * 0.4, cell.cy - 4 + driftX * 0.3, smokeR * 0.56, 0, Math.PI * 2);
         ctx.fill();
       });
 
-      // Pass 2: Active fire cores & subtle flickering flames
+      // Pass 2: Active fire cores, flickering flame tongues & rising embers
       this.cells.forEach((cell) => {
         if (cell.type !== HAZARD_TYPES.FIRE) {
           return;
         }
 
-        const flicker = Math.sin(t * 8.5 + cell.seed) * 1.8;
-        const swayX = Math.cos(t * 6.2 + cell.seed) * 1.6;
+        const flicker = Math.sin(t * 9.5 + cell.seed) * 2.0;
+        const swayX = Math.cos(t * 6.8 + cell.seed) * 1.8;
         const outerR = 9 + cell.intensity * 4.5 + flicker * 0.6;
 
         // Warm ember halo
         ctx.fillStyle = "rgba(249, 115, 22, 0.28)";
         ctx.beginPath();
-        ctx.arc(cell.cx, cell.cy, outerR + 4, 0, Math.PI * 2);
+        ctx.arc(cell.cx, cell.cy, outerR + 4.5, 0, Math.PI * 2);
         ctx.fill();
 
-        // Outer flame
+        // Outer flame base + flickering tip
         ctx.fillStyle = "#ef4444";
         ctx.beginPath();
-        ctx.arc(cell.cx + swayX * 0.4, cell.cy, outerR, 0, Math.PI * 2);
+        ctx.arc(cell.cx + swayX * 0.4, cell.cy + 1, outerR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(cell.cx - outerR * 0.72, cell.cy);
+        ctx.quadraticCurveTo(cell.cx + swayX, cell.cy - outerR * 1.55, cell.cx + outerR * 0.72, cell.cy);
         ctx.fill();
 
         // Mid flame
         ctx.fillStyle = "#f97316";
         ctx.beginPath();
-        ctx.arc(cell.cx - swayX * 0.4, cell.cy - 1.5, outerR * 0.68, 0, Math.PI * 2);
+        ctx.arc(cell.cx - swayX * 0.4, cell.cy - 1, outerR * 0.68, 0, Math.PI * 2);
         ctx.fill();
 
         // Hot core
@@ -503,6 +508,18 @@
         ctx.beginPath();
         ctx.arc(cell.cx, cell.cy - 2, Math.max(3, outerR * 0.34), 0, Math.PI * 2);
         ctx.fill();
+
+        // Lightweight rising ember sparks
+        for (let s = 0; s < 2; s++) {
+          const cycle = (t * 1.4 + cell.seed * 0.13 + s * 0.5) % 1;
+          const ex = cell.cx + Math.sin(t * 5 + cell.seed + s * 2.3) * 6;
+          const ey = cell.cy - 4 - cycle * 14;
+          const eAlpha = (1 - cycle) * 0.85;
+          ctx.fillStyle = `rgba(253, 224, 71, ${eAlpha.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(ex, ey, 1.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
       });
 
       ctx.restore();

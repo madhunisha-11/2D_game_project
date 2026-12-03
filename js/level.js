@@ -496,12 +496,49 @@
         ctx.lineWidth = isHighlighted ? 3 : 2.5;
         ctx.strokeRect(exit.x, exit.y, exit.w, exit.h);
 
+        // Animated directional safety chevrons pointing out of the building
         if (opts.showLabels) {
+          const cx = exit.x + exit.w / 2;
+          const cy = exit.y + exit.h / 2;
+          const wave = ((opts.pulsePhase || 0) * 0.8) % 1;
+          const chevShift = (wave - 0.5) * 8;
+
+          ctx.strokeStyle = isHighlighted ? "#bbf7d0" : "rgba(134, 239, 172, 0.85)";
+          ctx.lineWidth = 2;
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+
+          if (exit.side === "west" || exit.side === "east") {
+            const dir = exit.side === "west" ? -1 : 1;
+            const ay1 = exit.y + 18;
+            const ay2 = exit.y + exit.h - 18;
+            [ay1, ay2].forEach((ay) => {
+              const ax = cx + dir * chevShift;
+              ctx.beginPath();
+              ctx.moveTo(ax - dir * 4, ay - 5);
+              ctx.lineTo(ax + dir * 3, ay);
+              ctx.lineTo(ax - dir * 4, ay + 5);
+              ctx.stroke();
+            });
+          } else if (exit.side === "north" || exit.side === "south") {
+            const dir = exit.side === "north" ? -1 : 1;
+            const ax1 = exit.x + 22;
+            const ax2 = exit.x + exit.w - 22;
+            [ax1, ax2].forEach((ax) => {
+              const ay = cy + dir * chevShift;
+              ctx.beginPath();
+              ctx.moveTo(ax - 5, ay - dir * 3);
+              ctx.lineTo(ax, ay + dir * 3);
+              ctx.lineTo(ax + 5, ay - dir * 3);
+              ctx.stroke();
+            });
+          }
+
           ctx.fillStyle = "#dcfce7";
           ctx.font = "700 11px Consolas, monospace";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillText(exit.label, exit.x + exit.w / 2, exit.y + exit.h / 2);
+          ctx.fillText(exit.label, cx, cy);
         }
 
         ctx.restore();

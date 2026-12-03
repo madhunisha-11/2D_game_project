@@ -80,6 +80,7 @@
       this.blockedNotices = [];
       this.exitNotices = [];
       this.evacFlashes = [];
+      this.evacParticles = [];
     }
 
     init() {
@@ -302,6 +303,7 @@
       this.blockedNotices = [];
       this.exitNotices = [];
       this.evacFlashes = [];
+      this.evacParticles = [];
 
       if (this.hazardSystem) {
         this.hazardSystem.resetForLevel(level);
@@ -551,6 +553,17 @@
         .map((f) => ({ x: f.x, y: f.y, life: f.life - dt, maxLife: f.maxLife }))
         .filter((f) => f.life > 0);
 
+      this.evacParticles = this.evacParticles
+        .map((p) => ({
+          x: p.x + p.vx * dt,
+          y: p.y + p.vy * dt,
+          vx: p.vx * 0.94,
+          vy: p.vy * 0.94,
+          life: p.life - dt,
+          maxLife: p.maxLife
+        }))
+        .filter((p) => p.life > 0);
+
       this.exitNotices = this.exitNotices
         .map((n) => ({
           x: n.x,
@@ -619,7 +632,19 @@
 
           const cx = exit.x + exit.w / 2;
           const cy = exit.y + exit.h / 2;
-          this.evacFlashes.push({ x: cx, y: cy, life: 0.7, maxLife: 0.7 });
+          this.evacFlashes.push({ x: cx, y: cy, life: 0.75, maxLife: 0.75 });
+          for (let p = 0; p < 6; p++) {
+            const ang = (p / 6) * Math.PI * 2;
+            const spd = 48 + (p % 2) * 24;
+            this.evacParticles.push({
+              x: cx,
+              y: cy,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd,
+              life: 0.6,
+              maxLife: 0.6
+            });
+          }
           this.exitNotices.push({
             x: cx,
             y: cy,
@@ -729,13 +754,27 @@
       ctx.save();
       this.evacFlashes.forEach((flash) => {
         const progress = 1 - flash.life / flash.maxLife;
-        const radius = 14 + progress * 38;
+        const radius = 14 + progress * 42;
         const alpha = (1 - progress) * 0.75;
         ctx.beginPath();
         ctx.arc(flash.x, flash.y, radius, 0, Math.PI * 2);
         ctx.strokeStyle = `rgba(74, 222, 128, ${alpha.toFixed(2)})`;
         ctx.lineWidth = 3;
         ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(flash.x, flash.y, radius * 0.6, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(187, 247, 208, ${(alpha * 0.85).toFixed(2)})`;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      });
+
+      this.evacParticles.forEach((p) => {
+        const alpha = Math.max(0, p.life / p.maxLife);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 2.8, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(74, 222, 128, ${alpha.toFixed(2)})`;
+        ctx.fill();
       });
       ctx.restore();
     }

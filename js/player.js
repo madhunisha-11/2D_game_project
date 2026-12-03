@@ -562,13 +562,19 @@
 
         this.x += nx * step;
         this.y += ny * step;
-        this.angle = Math.atan2(ny, nx);
+
+        const targetAngle = Math.atan2(ny, nx);
+        let diff = targetAngle - this.angle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        this.angle += diff * Math.min(1, dt * 14);
+
         remainingStep -= step;
         break;
       }
 
       if (this.isMoving) {
-        this.walkCycle = (this.walkCycle + dt * 11) % (Math.PI * 2);
+        this.walkCycle = (this.walkCycle + dt * 12) % (Math.PI * 2);
       }
     }
 
@@ -590,7 +596,8 @@
         ? "rgba(56, 189, 248, 0.65)"
         : "rgba(148, 163, 184, 0.32)";
       ctx.lineWidth = isExitRoute || this.selected ? 2 : 1.4;
-      ctx.setLineDash([5, 5]);
+      ctx.setLineDash([6, 5]);
+      ctx.lineDashOffset = -(pulsePhase || 0) * 18;
       ctx.beginPath();
       ctx.moveTo(this.x, this.y);
       for (let i = 0; i < this.waypoints.length; i++) {
@@ -598,6 +605,7 @@
       }
       ctx.stroke();
       ctx.setLineDash([]);
+      ctx.lineDashOffset = 0;
 
       const ringR = 6 + 2 * Math.sin(pulsePhase * 2);
       ctx.beginPath();
@@ -623,20 +631,24 @@
       }
 
       const phase = pulsePhase || 0;
-      const stride = this.isMoving ? Math.sin(this.walkCycle) * 3.2 : 0;
+      const stride = this.isMoving ? Math.sin(this.walkCycle) * 3.6 : 0;
+      const bodyBob = this.isMoving ? Math.abs(Math.sin(this.walkCycle)) * 0.06 : 0;
+      const shoulderSway = this.isMoving ? Math.sin(this.walkCycle) * 0.12 : 0;
 
       ctx.save();
 
       // Selection halo for active player-controlled unit(s)
       if (this.selected) {
-        const haloRadius = this.radius + 6 + Math.sin(phase * 2) * 1.4;
+        const haloRadius = this.radius + 6 + Math.sin(phase * 2.2) * 1.6;
         ctx.beginPath();
         ctx.arc(this.x, this.y, haloRadius, 0, Math.PI * 2);
         ctx.strokeStyle = "#4ade80";
         ctx.lineWidth = 2;
         ctx.setLineDash([5, 3]);
+        ctx.lineDashOffset = -phase * 10;
         ctx.stroke();
         ctx.setLineDash([]);
+        ctx.lineDashOffset = 0;
       }
 
       // Ground shadow
@@ -647,8 +659,9 @@
 
       // Oriented character body
       ctx.save();
-      ctx.translate(this.x, this.y);
-      ctx.rotate(this.angle);
+      ctx.translate(this.x, this.y - (this.isMoving ? Math.abs(Math.sin(this.walkCycle)) * 1.4 : 0));
+      ctx.rotate(this.angle + shoulderSway);
+      ctx.scale(1 + bodyBob, 1 - bodyBob * 0.4);
 
       // Stride feet
       ctx.fillStyle = "#0f172a";
