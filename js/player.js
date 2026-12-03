@@ -172,12 +172,32 @@
       return grid;
     }
 
-    findNearestWalkableCell(grid, col, row, maxRadius) {
+    hasCenterClearance(ax, ay, bx, by, level, hazardSystem) {
+      if (!level) {
+        return true;
+      }
+      const obstacles = getLevelObstacles(level, hazardSystem);
+      const dist = Math.hypot(bx - ax, by - ay);
+      const steps = Math.max(2, Math.ceil(dist / 6));
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        const px = ax + (bx - ax) * t;
+        const py = ay + (by - ay) * t;
+        for (let j = 0; j < obstacles.length; j++) {
+          if (pointInRect(px, py, obstacles[j])) {
+            return false;
+          }
+        }
+      }
+      return true;
+    }
+
+    findNearestWalkableCell(grid, col, row, maxRadius, originX, originY, level, hazardSystem) {
       if (grid[row] && grid[row][col]) {
         return { col, row };
       }
 
-      const limit = maxRadius || 4;
+      const limit = maxRadius || 2;
       let best = null;
       let bestDistSq = Infinity;
 
@@ -189,6 +209,12 @@
             continue;
           }
           if (grid[nr][nc]) {
+            if (typeof originX === "number" && typeof originY === "number" && level) {
+              const pt = this.cellToWorld(nc, nr);
+              if (!this.hasCenterClearance(originX, originY, pt.x, pt.y, level, hazardSystem)) {
+                continue;
+              }
+            }
             const dSq = dc * dc + dr * dr;
             if (dSq < bestDistSq) {
               bestDistSq = dSq;
@@ -258,8 +284,26 @@
       const startCellRaw = this.worldToCell(startX, startY);
       const goalCellRaw = this.worldToCell(goalX, goalY);
 
-      const startCell = this.findNearestWalkableCell(grid, startCellRaw.col, startCellRaw.row, 4);
-      const goalCell = this.findNearestWalkableCell(grid, goalCellRaw.col, goalCellRaw.row, 4);
+      const startCell = this.findNearestWalkableCell(
+        grid,
+        startCellRaw.col,
+        startCellRaw.row,
+        2,
+        startX,
+        startY,
+        level,
+        hazardSystem
+      );
+      const goalCell = this.findNearestWalkableCell(
+        grid,
+        goalCellRaw.col,
+        goalCellRaw.row,
+        2,
+        goalX,
+        goalY,
+        level,
+        hazardSystem
+      );
 
       if (!startCell || !goalCell) {
         return null;
@@ -1133,6 +1177,47 @@
           onRouteBlocked(unit);
         }
       });
+    }
+
+    /**
+     * Verifies whether every remaining active unit still has at least one safe exit path.
+     */
+    checkEvacuationPossible(level) {
+      if (!level || !Array.isArray(level.exits) || level.exits.length === 0) {
+        return { possible: false, trappedUnit: null };
+      }
+      if (!this.navGrid) {
+        this.refreshNavigation(level);
+      }
+
+      const active = this.getActiveUnits();
+      for (let i = 0; i < active.length; i++) {
+        const unit = active[i];
+        let hasExit = false;
+
+        for (let j = 0; j < level.exits.length; j++) {
+          const ex = level.exits[j];
+          const path = this.pathfinder.findPath(
+            level,
+            this.navGrid,
+            unit.x,
+            unit.y,
+            ex.x + ex.w / 2,
+            ex.y + ex.h / 2,
+            this.hazardSystem
+          );
+          if (path && path.length > 0) {
+            hasExit = true;
+            break;
+          }
+        }
+
+        if (!hasExit) {
+          return { possible: false, trappedUnit: unit };
+        }
+      }
+
+      return { possible: true, trappedUnit: null };
     }
 
     checkExits(units, exits, onExit) {

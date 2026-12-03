@@ -44,6 +44,17 @@
     const hudUnitRoster = document.getElementById("hud-unit-roster");
     const hudCanvasSize = document.getElementById("hud-canvas-size");
 
+    const endgameOverlay = document.getElementById("endgame-overlay");
+    const endgameCard = document.getElementById("endgame-card");
+    const endgameBadge = document.getElementById("endgame-badge");
+    const endgameTitle = document.getElementById("endgame-title");
+    const endgameReason = document.getElementById("endgame-reason");
+    const endgameFinalScore = document.getElementById("endgame-final-score");
+    const endgameFinalEvac = document.getElementById("endgame-final-evac");
+    const endgameFinalTime = document.getElementById("endgame-final-time");
+    const endgameRestartBtn = document.getElementById("endgame-restart-btn");
+    const endgameMenuBtn = document.getElementById("endgame-menu-btn");
+
     let lastRosterKey = "";
 
     const levelCards = Array.from(document.querySelectorAll(".level-card"));
@@ -251,6 +262,61 @@
       }
 
       renderUnitRoster(info.units);
+      syncEndgameOverlay(info);
+    }
+
+    function syncEndgameOverlay(info) {
+      if (!endgameOverlay) {
+        return;
+      }
+
+      const isVictory = info.state === NS.GAME_STATES.COMPLETE;
+      const isGameOver = info.state === NS.GAME_STATES.GAME_OVER;
+
+      if (!isVictory && !isGameOver) {
+        endgameOverlay.hidden = true;
+        return;
+      }
+
+      endgameOverlay.hidden = false;
+      if (endgameCard) {
+        endgameCard.classList.toggle("endgame-card--victory", isVictory);
+        endgameCard.classList.toggle("endgame-card--gameover", isGameOver);
+      }
+
+      if (endgameBadge) {
+        endgameBadge.textContent = isVictory ? "VICTORY" : "GAME OVER";
+      }
+
+      if (endgameTitle) {
+        endgameTitle.textContent = isVictory
+          ? "EVACUATION SUCCESSFUL"
+          : "EVACUATION FAILED";
+      }
+
+      if (endgameReason) {
+        if (isVictory) {
+          endgameReason.textContent = `All ${info.stats.total} occupants safely evacuated from ${info.level.name}.`;
+        } else if (info.endReason === "HAZARD_BLOCKED") {
+          const trapped =
+            info.endDetails && info.endDetails.trappedUnit
+              ? ` (${info.endDetails.trappedUnit.label} trapped)`
+              : "";
+          endgameReason.textContent = `Spreading hazards blocked all safe evacuation routes${trapped}.`;
+        } else {
+          endgameReason.textContent = "Countdown timer reached 00:00 before all occupants exited.";
+        }
+      }
+
+      if (endgameFinalScore) {
+        endgameFinalScore.textContent = String(info.score || 0);
+      }
+      if (endgameFinalEvac && info.stats) {
+        endgameFinalEvac.textContent = `${info.stats.evacuated} / ${info.stats.total}`;
+      }
+      if (endgameFinalTime) {
+        endgameFinalTime.textContent = info.formattedTime || "00:00";
+      }
     }
 
     // Landing & Navigation Bindings
@@ -289,6 +355,18 @@
     if (resetLevelBtn) {
       resetLevelBtn.addEventListener("click", function () {
         game.resetCurrentLevel();
+      });
+    }
+
+    if (endgameRestartBtn) {
+      endgameRestartBtn.addEventListener("click", function () {
+        game.resetCurrentLevel();
+      });
+    }
+
+    if (endgameMenuBtn) {
+      endgameMenuBtn.addEventListener("click", function () {
+        game.returnToLanding();
       });
     }
 

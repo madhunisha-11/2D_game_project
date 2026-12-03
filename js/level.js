@@ -151,14 +151,14 @@
         { id: "P5", label: "P5", role: "Visitor", color: "#fb7185", x: 480, y: 160 }
       ],
       hazardConfig: {
-        spreadInterval: 1.65,
+        spreadInterval: 1.75,
         spreadPerStep: 2,
-        maxCells: 72,
+        maxCells: 64,
         smokeBlockThreshold: 0.34,
         smokeToFireTime: 3.6,
         seeds: [
           { x: 375, y: 345, type: "fire" },
-          { x: 765, y: 210, type: "fire" },
+          { x: 865, y: 105, type: "fire" },
           { x: 555, y: 225, type: "smoke" }
         ]
       },

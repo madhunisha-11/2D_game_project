@@ -39,6 +39,9 @@
       this.timeRemaining = 90;
       this.hazardWarningText = "";
       this.hazardWarningTimer = 0;
+      this.gameEnded = false;
+      this.endReason = null;
+      this.endDetails = null;
 
       this.clickRipples = [];
       this.blockedNotices = [];
@@ -93,6 +96,27 @@
       this.hazardWarningTimer = duration || 2.2;
     }
 
+    getEndReason() {
+      return this.endReason;
+    }
+
+    isGameEnded() {
+      return this.gameEnded;
+    }
+
+    endGame(nextState, reason, details) {
+      if (this.gameEnded || this.state !== GAME_STATES.ACTIVE) {
+        return false;
+      }
+
+      this.gameEnded = true;
+      this.endReason = reason || null;
+      this.endDetails = details || null;
+      this.setState(nextState);
+      this.render();
+      return true;
+    }
+
     setState(nextState) {
       if (!Object.prototype.hasOwnProperty.call(GAME_STATES, nextState)) {
         return;
@@ -102,9 +126,7 @@
 
       const shouldRunLoop =
         this.state === GAME_STATES.READY ||
-        this.state === GAME_STATES.ACTIVE ||
-        this.state === GAME_STATES.COMPLETE ||
-        this.state === GAME_STATES.GAME_OVER;
+        this.state === GAME_STATES.ACTIVE;
 
       if (shouldRunLoop) {
         this.startRenderLoop();
@@ -133,7 +155,10 @@
           timeLimit: this.timeLimit,
           timeRemaining: this.timeRemaining,
           formattedTime: this.formatTime(this.timeRemaining),
-          selectAllMode: this.playerManager.isSelectAllMode()
+          selectAllMode: this.playerManager.isSelectAllMode(),
+          gameEnded: this.gameEnded,
+          endReason: this.endReason,
+          endDetails: this.endDetails
         });
       }
     }
@@ -146,6 +171,9 @@
       this.timeRemaining = this.timeLimit;
       this.hazardWarningText = "";
       this.hazardWarningTimer = 0;
+      this.gameEnded = false;
+      this.endReason = null;
+      this.endDetails = null;
       this.clickRipples = [];
       this.blockedNotices = [];
       this.exitNotices = [];
@@ -301,12 +329,7 @@
         this.update(dt);
         this.render();
 
-        if (
-          this.state === GAME_STATES.READY ||
-          this.state === GAME_STATES.ACTIVE ||
-          this.state === GAME_STATES.COMPLETE ||
-          this.state === GAME_STATES.GAME_OVER
-        ) {
+        if (this.state === GAME_STATES.READY || this.state === GAME_STATES.ACTIVE) {
           this.rafId = requestAnimationFrame(tick);
         }
       };
@@ -321,6 +344,10 @@
     }
 
     update(dt) {
+      if (this.gameEnded || this.state !== GAME_STATES.ACTIVE || !this.playerManager) {
+        return;
+      }
+
       this.pulsePhase = (this.pulsePhase + dt * 2.4) % (Math.PI * 2);
 
       this.clickRipples = this.clickRipples
@@ -353,69 +380,84 @@
         }
       }
 
-      if (this.state === GAME_STATES.ACTIVE && this.playerManager) {
-        const level = this.levelManager.getCurrentLevel();
-        const prevSelectedCount = this.playerManager.getSelectedUnits().length;
-        const prevDisplaySecond = this.getDisplaySeconds(this.timeRemaining);
-        let evacuatedThisFrame = false;
-        let hazardsChanged = false;
+      const level = this.levelManager.getCurrentLevel();
+      const prevSelectedCount = this.playerManager.getSelectedUnits().length;
+      const prevDisplaySecond = this.getDisplaySeconds(this.timeRemaining);
+      let evacuatedThisFrame = false;
+      let hazardsChanged = false;
 
-        // Countdown timer update
-        this.timeRemaining = Math.max(0, this.timeRemaining - dt);
-        const timerSecondChanged = this.getDisplaySeconds(this.timeRemaining) !== prevDisplaySecond;
+      // Countdown timer update
+      this.timeRemaining = Math.max(0, this.timeRemaining - dt);
+      const timerSecondChanged = this.getDisplaySeconds(this.timeRemaining) !== prevDisplaySecond;
 
-        if (this.hazardSystem) {
-          hazardsChanged = this.hazardSystem.update(dt);
-          if (hazardsChanged) {
-            this.playerManager.rerouteForHazards(level, {
-              onRouteBlocked: (unit) => {
-                this.setHazardWarning(`${unit.label} ROUTE BLOCKED`, 2.4);
-                this.blockedNotices.push({
-                  x: unit.x,
-                  y: unit.y - 18,
-                  label: "ROUTE BLOCKED",
-                  life: 0.95,
-                  maxLife: 0.95
-                });
-              }
-            });
-          }
+      if (this.hazardSystem) {
+        hazardsChanged = this.hazardSystem.update(dt);
+        if (hazardsChanged) {
+          this.playerManager.rerouteForHazards(level, {
+            onRouteBlocked: (unit) => {
+              this.setHazardWarning(`${unit.label} ROUTE BLOCKED`, 2.4);
+              this.blockedNotices.push({
+                x: unit.x,
+                y: unit.y - 18,
+                label: "ROUTE BLOCKED",
+                life: 0.95,
+                maxLife: 0.95
+              });
+            }
+          });
         }
+      }
 
-        this.playerManager.update(dt, level, this.logicalSize, {
-          onUnitExited: (unit, exit) => {
-            evacuatedThisFrame = true;
-            const unitPoints = 200 + Math.floor(this.timeRemaining) * 2;
-            this.score += unitPoints;
+      this.playerManager.update(dt, level, this.logicalSize, {
+        onUnitExited: (unit, exit) => {
+          evacuatedThisFrame = true;
+          const unitPoints = 200 + Math.floor(this.timeRemaining) * 2;
+          this.score += unitPoints;
 
-            const cx = exit.x + exit.w / 2;
-            const cy = exit.y + exit.h / 2;
-            this.evacFlashes.push({ x: cx, y: cy, life: 0.7, maxLife: 0.7 });
-            this.exitNotices.push({
-              x: cx,
-              y: cy,
-              text: `${unit.label} +${unitPoints}`,
-              life: 1.5,
-              maxLife: 1.5
-            });
-          }
-        });
-
-        const remaining = this.playerManager.getActiveUnits();
-        if (remaining.length === 0) {
-          const timeBonus = Math.floor(this.timeRemaining) * 10;
-          this.score += timeBonus;
-          this.setState(GAME_STATES.COMPLETE);
-        } else if (this.timeRemaining <= 0) {
-          this.setState(GAME_STATES.GAME_OVER);
-        } else if (
-          evacuatedThisFrame ||
-          hazardsChanged ||
-          timerSecondChanged ||
-          this.playerManager.getSelectedUnits().length !== prevSelectedCount
-        ) {
-          this.emitHudUpdate();
+          const cx = exit.x + exit.w / 2;
+          const cy = exit.y + exit.h / 2;
+          this.evacFlashes.push({ x: cx, y: cy, life: 0.7, maxLife: 0.7 });
+          this.exitNotices.push({
+            x: cx,
+            y: cy,
+            text: `${unit.label} +${unitPoints}`,
+            life: 1.5,
+            maxLife: 1.5
+          });
         }
+      });
+
+      const remaining = this.playerManager.getActiveUnits();
+      if (remaining.length === 0) {
+        const timeBonus = Math.floor(this.timeRemaining) * 10;
+        this.score += timeBonus;
+        this.endGame(GAME_STATES.COMPLETE, "ALL_EVACUATED");
+        return;
+      }
+
+      if (this.timeRemaining <= 0) {
+        this.endGame(GAME_STATES.GAME_OVER, "TIMEOUT");
+        return;
+      }
+
+      if (hazardsChanged && typeof this.playerManager.checkEvacuationPossible === "function") {
+        const feasibility = this.playerManager.checkEvacuationPossible(level);
+        if (!feasibility.possible) {
+          this.setHazardWarning("EVACUATION IMPOSSIBLE — TRAPPED", 2.5);
+          this.endGame(GAME_STATES.GAME_OVER, "HAZARD_BLOCKED", {
+            trappedUnit: feasibility.trappedUnit
+          });
+          return;
+        }
+      }
+
+      if (
+        evacuatedThisFrame ||
+        hazardsChanged ||
+        timerSecondChanged ||
+        this.playerManager.getSelectedUnits().length !== prevSelectedCount
+      ) {
+        this.emitHudUpdate();
       }
     }
 
@@ -566,68 +608,6 @@
       ctx.lineTo(width - pad, height - pad);
       ctx.lineTo(width - pad, height - pad - arm);
       ctx.stroke();
-
-      if (this.state === GAME_STATES.COMPLETE && this.playerManager) {
-        const stats = this.playerManager.getStats();
-        const boxW = 480;
-        const boxH = 84;
-        const boxX = (width - boxW) / 2;
-        const boxY = (height - boxH) / 2;
-
-        ctx.fillStyle = "rgba(12, 15, 19, 0.94)";
-        ctx.fillRect(boxX, boxY, boxW, boxH);
-        ctx.strokeStyle = "#22c55e";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(boxX, boxY, boxW, boxH);
-
-        ctx.fillStyle = "#4ade80";
-        ctx.font = "700 15px Consolas, monospace";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(
-          `${level.code} EVACUATED — ${stats.evacuated}/${stats.total} SAFE | SCORE: ${this.score}`,
-          width / 2,
-          boxY + 28
-        );
-
-        ctx.fillStyle = "#cbd5e1";
-        ctx.font = "600 11px Consolas, monospace";
-        ctx.fillText(
-          "Click RESET UNITS (R) to replay or BACK TO BRIEFING (ESC)",
-          width / 2,
-          boxY + 56
-        );
-      } else if (this.state === GAME_STATES.GAME_OVER && this.playerManager) {
-        const stats = this.playerManager.getStats();
-        const boxW = 480;
-        const boxH = 84;
-        const boxX = (width - boxW) / 2;
-        const boxY = (height - boxH) / 2;
-
-        ctx.fillStyle = "rgba(12, 15, 19, 0.94)";
-        ctx.fillRect(boxX, boxY, boxW, boxH);
-        ctx.strokeStyle = "#e63946";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(boxX, boxY, boxW, boxH);
-
-        ctx.fillStyle = "#ff4d5a";
-        ctx.font = "700 15px Consolas, monospace";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(
-          `TIME EXPIRED — ${stats.evacuated}/${stats.total} EVACUATED | SCORE: ${this.score}`,
-          width / 2,
-          boxY + 28
-        );
-
-        ctx.fillStyle = "#cbd5e1";
-        ctx.font = "600 11px Consolas, monospace";
-        ctx.fillText(
-          "Click RESET UNITS (R) to retry or BACK TO BRIEFING (ESC)",
-          width / 2,
-          boxY + 56
-        );
-      }
 
       ctx.restore();
     }

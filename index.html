@@ -285,6 +285,35 @@
           <canvas id="game-canvas" width="960" height="540">
             Your browser does not support HTML5 Canvas.
           </canvas>
+
+          <!-- Victory / Game Over Modal Overlay -->
+          <div id="endgame-overlay" class="endgame-overlay" role="dialog" aria-labelledby="endgame-title" hidden>
+            <div class="endgame-card" id="endgame-card">
+              <span class="endgame-badge" id="endgame-badge">MISSION COMPLETE</span>
+              <h2 class="endgame-title" id="endgame-title">EVACUATION SUCCESSFUL</h2>
+              <p class="endgame-reason" id="endgame-reason">All occupants safely evacuated.</p>
+
+              <div class="endgame-stats">
+                <div class="endgame-stat">
+                  <span class="endgame-stat__label">FINAL SCORE</span>
+                  <strong class="endgame-stat__value" id="endgame-final-score">0</strong>
+                </div>
+                <div class="endgame-stat">
+                  <span class="endgame-stat__label">EVACUATED</span>
+                  <strong class="endgame-stat__value" id="endgame-final-evac">0 / 5</strong>
+                </div>
+                <div class="endgame-stat">
+                  <span class="endgame-stat__label">TIME LEFT</span>
+                  <strong class="endgame-stat__value" id="endgame-final-time">00:00</strong>
+                </div>
+              </div>
+
+              <div class="endgame-actions">
+                <button id="endgame-restart-btn" class="btn btn--primary" type="button">RESTART</button>
+                <button id="endgame-menu-btn" class="btn btn--ghost" type="button">MAIN MENU</button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
