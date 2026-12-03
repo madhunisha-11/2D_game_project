@@ -514,7 +514,7 @@
       }
       this.lastFrameTime = performance.now();
       const tick = (now) => {
-        const dt = Math.min((now - this.lastFrameTime) / 1000, 0.05);
+        const dt = Math.max(0, Math.min((now - this.lastFrameTime) / 1000, 0.05));
         this.lastFrameTime = now;
 
         this.update(dt);
@@ -522,6 +522,8 @@
 
         if (this.state === GAME_STATES.READY || this.state === GAME_STATES.ACTIVE) {
           this.rafId = requestAnimationFrame(tick);
+        } else {
+          this.rafId = null;
         }
       };
       this.rafId = requestAnimationFrame(tick);
@@ -534,6 +536,21 @@
       }
     }
 
+    /**
+     * Advances and prunes a timed visual effect list in place without frame allocations.
+     */
+    tickEffectsInPlace(list, dt, stepFn) {
+      for (let i = list.length - 1; i >= 0; i--) {
+        const item = list[i];
+        item.life -= dt;
+        if (item.life <= 0) {
+          list.splice(i, 1);
+        } else if (stepFn) {
+          stepFn(item);
+        }
+      }
+    }
+
     update(dt) {
       if (this.gameEnded || this.state !== GAME_STATES.ACTIVE || !this.playerManager) {
         return;
@@ -541,39 +558,18 @@
 
       this.pulsePhase = (this.pulsePhase + dt * 2.4) % (Math.PI * 2);
 
-      this.clickRipples = this.clickRipples
-        .map((r) => ({ x: r.x, y: r.y, color: r.color, life: r.life - dt, maxLife: r.maxLife }))
-        .filter((r) => r.life > 0);
-
-      this.blockedNotices = this.blockedNotices
-        .map((b) => ({ x: b.x, y: b.y, label: b.label, life: b.life - dt, maxLife: b.maxLife }))
-        .filter((b) => b.life > 0);
-
-      this.evacFlashes = this.evacFlashes
-        .map((f) => ({ x: f.x, y: f.y, life: f.life - dt, maxLife: f.maxLife }))
-        .filter((f) => f.life > 0);
-
-      this.evacParticles = this.evacParticles
-        .map((p) => ({
-          x: p.x + p.vx * dt,
-          y: p.y + p.vy * dt,
-          vx: p.vx * 0.94,
-          vy: p.vy * 0.94,
-          color: p.color,
-          life: p.life - dt,
-          maxLife: p.maxLife
-        }))
-        .filter((p) => p.life > 0);
-
-      this.exitNotices = this.exitNotices
-        .map((n) => ({
-          x: n.x,
-          y: n.y - dt * 18,
-          text: n.text,
-          life: n.life - dt,
-          maxLife: n.maxLife
-        }))
-        .filter((n) => n.life > 0);
+      this.tickEffectsInPlace(this.clickRipples, dt);
+      this.tickEffectsInPlace(this.blockedNotices, dt);
+      this.tickEffectsInPlace(this.evacFlashes, dt);
+      this.tickEffectsInPlace(this.evacParticles, dt, (p) => {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= 0.94;
+        p.vy *= 0.94;
+      });
+      this.tickEffectsInPlace(this.exitNotices, dt, (n) => {
+        n.y -= dt * 18;
+      });
 
       if (this.hazardWarningTimer > 0) {
         this.hazardWarningTimer = Math.max(0, this.hazardWarningTimer - dt);

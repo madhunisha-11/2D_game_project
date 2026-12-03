@@ -121,6 +121,13 @@
       this.cellSize = cellSize || GRID_CELL_SIZE;
       this.cols = Math.floor(this.logicalWidth / this.cellSize);
       this.rows = Math.floor(this.logicalHeight / this.cellSize);
+      const total = this.cols * this.rows;
+      this._gScore = new Float32Array(total);
+      this._fScore = new Float32Array(total);
+      this._cameFrom = new Int32Array(total);
+      this._closed = new Uint8Array(total);
+      this._inOpen = new Uint8Array(total);
+      this._openList = [];
     }
 
     cellToWorld(col, row) {
@@ -172,11 +179,11 @@
       return grid;
     }
 
-    hasCenterClearance(ax, ay, bx, by, level, hazardSystem) {
+    hasCenterClearance(ax, ay, bx, by, level, hazardSystem, precomputedObstacles) {
       if (!level) {
         return true;
       }
-      const obstacles = getLevelObstacles(level, hazardSystem);
+      const obstacles = precomputedObstacles || getLevelObstacles(level, hazardSystem);
       const dist = Math.hypot(bx - ax, by - ay);
       const steps = Math.max(2, Math.ceil(dist / 6));
       for (let i = 1; i <= steps; i++) {
@@ -226,8 +233,8 @@
       return best;
     }
 
-    hasLineOfSight(ax, ay, bx, by, level, hazardSystem) {
-      const obstacles = getLevelObstacles(level, hazardSystem);
+    hasLineOfSight(ax, ay, bx, by, level, hazardSystem, precomputedObstacles) {
+      const obstacles = precomputedObstacles || getLevelObstacles(level, hazardSystem);
       const dist = Math.hypot(bx - ax, by - ay);
       if (dist <= 4) {
         return true;
@@ -248,11 +255,12 @@
       return true;
     }
 
-    smoothPath(rawPoints, level, hazardSystem) {
+    smoothPath(rawPoints, level, hazardSystem, precomputedObstacles) {
       if (rawPoints.length <= 2) {
         return rawPoints;
       }
 
+      const obstacles = precomputedObstacles || getLevelObstacles(level, hazardSystem);
       const smoothed = [rawPoints[0]];
       let anchorIdx = 0;
 
@@ -266,7 +274,8 @@
               rawPoints[i].x,
               rawPoints[i].y,
               level,
-              hazardSystem
+              hazardSystem,
+              obstacles
             )
           ) {
             furthest = i;
@@ -309,25 +318,32 @@
         return null;
       }
 
+      const cachedObstacles = getLevelObstacles(level, hazardSystem);
+
       if (startCell.col === goalCell.col && startCell.row === goalCell.row) {
-        return [{ x: goalX, y: goalY }];
+        if (this.hasCenterClearance(startX, startY, goalX, goalY, level, hazardSystem, cachedObstacles)) {
+          return [{ x: goalX, y: goalY }];
+        }
       }
 
       // Fast direct line-of-sight check before running A*
-      if (this.hasLineOfSight(startX, startY, goalX, goalY, level, hazardSystem)) {
+      if (this.hasLineOfSight(startX, startY, goalX, goalY, level, hazardSystem, cachedObstacles)) {
         return [{ x: goalX, y: goalY }];
       }
 
-      const total = this.cols * this.rows;
-      const gScore = new Float32Array(total);
-      const fScore = new Float32Array(total);
-      const cameFrom = new Int32Array(total);
-      const closed = new Uint8Array(total);
-      const inOpen = new Uint8Array(total);
+      const gScore = this._gScore;
+      const fScore = this._fScore;
+      const cameFrom = this._cameFrom;
+      const closed = this._closed;
+      const inOpen = this._inOpen;
+      const openList = this._openList;
 
       gScore.fill(Infinity);
       fScore.fill(Infinity);
       cameFrom.fill(-1);
+      closed.fill(0);
+      inOpen.fill(0);
+      openList.length = 0;
 
       const key = (c, r) => r * this.cols + c;
       const startKey = key(startCell.col, startCell.row);
@@ -336,7 +352,7 @@
       gScore[startKey] = 0;
       fScore[startKey] = Math.hypot(goalCell.col - startCell.col, goalCell.row - startCell.row);
 
-      const openList = [startKey];
+      openList.push(startKey);
       inOpen[startKey] = 1;
 
       const dirs = [
@@ -435,7 +451,7 @@
       const fullChain = [{ x: startX, y: startY }].concat(rawPoints);
       fullChain[fullChain.length - 1] = { x: goalX, y: goalY };
 
-      const smoothed = this.smoothPath(fullChain, level, hazardSystem);
+      const smoothed = this.smoothPath(fullChain, level, hazardSystem, cachedObstacles);
       // Drop the starting position so index 0 is the first waypoint to move toward
       return smoothed.slice(1);
     }
@@ -1319,7 +1335,30 @@
           if (unit.hitWallRecently && moved < expectedStep) {
             unit.blockedTimer += dt;
             if (unit.blockedTimer >= 0.45) {
-              unit.clearTarget();
+              unit.blockedTimer = 0;
+              // Attempt automatic repath around doorway congestion before abandoning order
+              let repathed = false;
+              if (this.navGrid && unit.waypoints && unit.waypoints.length > 0) {
+                const dest = unit.waypoints[unit.waypoints.length - 1];
+                if (Math.hypot(dest.x - unit.x, dest.y - unit.y) > 8) {
+                  const altPath = this.pathfinder.findPath(
+                    level,
+                    this.navGrid,
+                    unit.x,
+                    unit.y,
+                    dest.x,
+                    dest.y,
+                    this.hazardSystem
+                  );
+                  if (altPath && altPath.length > 0) {
+                    unit.setPath(altPath, unit.assignedExitId);
+                    repathed = true;
+                  }
+                }
+              }
+              if (!repathed) {
+                unit.clearTarget();
+              }
             }
           } else {
             unit.blockedTimer = 0;

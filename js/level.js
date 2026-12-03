@@ -175,6 +175,7 @@
     constructor() {
       this.currentLevelId = 1;
       this.progress = this.loadProgress();
+      this.blueprintCache = new Map();
     }
 
     getDefaultProgress() {
@@ -352,22 +353,10 @@
     }
 
     /**
-     * Renders the single-screen architectural floorplan onto any 2D canvas context.
-     * Scales smoothly from 960x540 logical units to the target width/height.
+     * Draws the static floorplan base layers (floor, grid, corridors, rooms, blocked zones, walls)
+     * in logical 960x540 space.
      */
-    renderBlueprint(ctx, levelId, targetWidth, targetHeight, options) {
-      const level = this.getLevel(levelId);
-      const opts = Object.assign(
-        { showGrid: true, showLabels: true, pulsePhase: 0, highlightedExitIds: null },
-        options
-      );
-
-      const scaleX = targetWidth / LOGICAL_WIDTH;
-      const scaleY = targetHeight / LOGICAL_HEIGHT;
-
-      ctx.save();
-      ctx.scale(scaleX, scaleY);
-
+    drawStaticBlueprintLayer(ctx, level, opts) {
       // Dark charcoal outer background
       ctx.fillStyle = "#101419";
       ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
@@ -441,6 +430,7 @@
           ctx.clip();
           ctx.strokeStyle = "rgba(230, 57, 70, 0.32)";
           ctx.lineWidth = 2;
+          ctx.beginPath();
           for (let d = -area.h; d < area.w + area.h; d += 10) {
             ctx.moveTo(area.x + d, area.y);
             ctx.lineTo(area.x + d - area.h, area.y + area.h);
@@ -473,6 +463,64 @@
         ctx.lineWidth = 1;
         ctx.strokeRect(wall.x + 0.5, wall.y + 0.5, wall.w - 1, wall.h - 1);
       });
+    }
+
+    /**
+     * Retrieves or builds the cached offscreen static blueprint layer for fast 60fps rendering.
+     */
+    getStaticBlueprintCanvas(level, scaleX, scaleY, opts) {
+      if (typeof document === "undefined" || typeof document.createElement !== "function") {
+        return null;
+      }
+      const dpr = Math.min(typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1, 2);
+      const pixelW = Math.max(1, Math.round(LOGICAL_WIDTH * scaleX * dpr));
+      const pixelH = Math.max(1, Math.round(LOGICAL_HEIGHT * scaleY * dpr));
+      const cacheKey = `${level.id}:${opts.showGrid ? 1 : 0}:${opts.showLabels ? 1 : 0}:${pixelW}x${pixelH}`;
+
+      let cached = this.blueprintCache.get(cacheKey);
+      if (!cached) {
+        try {
+          const off = document.createElement("canvas");
+          off.width = pixelW;
+          off.height = pixelH;
+          const offCtx = off.getContext("2d");
+          if (!offCtx) {
+            return null;
+          }
+          offCtx.setTransform(scaleX * dpr, 0, 0, scaleY * dpr, 0, 0);
+          this.drawStaticBlueprintLayer(offCtx, level, opts);
+          cached = off;
+          this.blueprintCache.set(cacheKey, cached);
+        } catch (err) {
+          return null;
+        }
+      }
+      return cached;
+    }
+
+    /**
+     * Renders the single-screen architectural floorplan onto any 2D canvas context.
+     * Scales smoothly from 960x540 logical units to the target width/height.
+     */
+    renderBlueprint(ctx, levelId, targetWidth, targetHeight, options) {
+      const level = this.getLevel(levelId);
+      const opts = Object.assign(
+        { showGrid: true, showLabels: true, pulsePhase: 0, highlightedExitIds: null },
+        options
+      );
+
+      const scaleX = targetWidth / LOGICAL_WIDTH;
+      const scaleY = targetHeight / LOGICAL_HEIGHT;
+
+      ctx.save();
+      ctx.scale(scaleX, scaleY);
+
+      const cachedStatic = this.getStaticBlueprintCanvas(level, scaleX, scaleY, opts);
+      if (cachedStatic) {
+        ctx.drawImage(cachedStatic, 0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      } else {
+        this.drawStaticBlueprintLayer(ctx, level, opts);
+      }
 
       // Safety Green Exits with clear beacon indicators
       const glow = 0.18 + 0.12 * Math.sin(opts.pulsePhase || 0);

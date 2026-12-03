@@ -439,24 +439,20 @@
       this.cells.forEach((cell) => {
         if (cell.isImpassable()) {
           const borderPulse = 0.35 + 0.15 * Math.sin(t * 4.5 + cell.seed);
-          ctx.fillStyle =
-            cell.type === HAZARD_TYPES.FIRE
-              ? "rgba(230, 57, 70, 0.24)"
-              : "rgba(100, 116, 139, 0.24)";
+          ctx.globalAlpha = 0.24;
+          ctx.fillStyle = cell.type === HAZARD_TYPES.FIRE ? "#e63946" : "#64748b";
           ctx.fillRect(cell.x, cell.y, cell.w, cell.h);
 
-          ctx.strokeStyle =
-            cell.type === HAZARD_TYPES.FIRE
-              ? `rgba(239, 68, 68, ${(borderPulse + 0.1).toFixed(2)})`
-              : `rgba(245, 158, 11, ${borderPulse.toFixed(2)})`;
+          ctx.globalAlpha = cell.type === HAZARD_TYPES.FIRE ? borderPulse + 0.1 : borderPulse;
+          ctx.strokeStyle = cell.type === HAZARD_TYPES.FIRE ? "#ef4444" : "#f59e0b";
           ctx.lineWidth = 1;
           ctx.strokeRect(cell.x + 0.5, cell.y + 0.5, cell.w - 1, cell.h - 1);
         }
 
         // Pre-ignition heat shimmer under mature smoke
         if (cell.type === HAZARD_TYPES.SMOKE && cell.age > cell.smokeToFireTime * 0.55) {
-          const heatAlpha = 0.12 + 0.1 * Math.sin(t * 6 + cell.seed);
-          ctx.fillStyle = `rgba(249, 115, 22, ${heatAlpha.toFixed(2)})`;
+          ctx.globalAlpha = 0.12 + 0.1 * Math.sin(t * 6 + cell.seed);
+          ctx.fillStyle = "#f97316";
           ctx.beginPath();
           ctx.arc(cell.cx, cell.cy, 9, 0, Math.PI * 2);
           ctx.fill();
@@ -475,7 +471,8 @@
             ? 8 + cell.intensity * 7 + swirlR
             : 12 + swirlR * 0.7;
 
-        ctx.fillStyle = `rgba(148, 163, 184, ${smokeAlpha.toFixed(2)})`;
+        ctx.globalAlpha = smokeAlpha;
+        ctx.fillStyle = "#94a3b8";
         ctx.beginPath();
         ctx.arc(cell.cx + driftX, cell.cy + driftY, Math.max(4, smokeR), 0, Math.PI * 2);
         ctx.arc(cell.cx - driftX * 0.75, cell.cy - driftY * 0.8, Math.max(3, smokeR * 0.76), 0, Math.PI * 2);
@@ -494,12 +491,14 @@
         const outerR = 9 + cell.intensity * 4.5 + flicker * 0.55;
 
         // Warm ember halo
-        ctx.fillStyle = "rgba(249, 115, 22, 0.28)";
+        ctx.globalAlpha = 0.28;
+        ctx.fillStyle = "#f97316";
         ctx.beginPath();
         ctx.arc(cell.cx, cell.cy, outerR + 4.5, 0, Math.PI * 2);
         ctx.fill();
 
         // Outer flame tongue
+        ctx.globalAlpha = 1;
         ctx.fillStyle = "#ef4444";
         ctx.beginPath();
         ctx.moveTo(cell.cx - outerR * 0.85, cell.cy + outerR * 0.55);
@@ -525,8 +524,7 @@
           const sparkPhase = (t * 1.4 + cell.seed * 0.13 + s * 0.5) % 1;
           const sx = cell.cx + Math.sin(t * 4 + cell.seed + s * 2) * 5;
           const sy = cell.cy - sparkPhase * 15;
-          const sAlpha = (1 - sparkPhase) * 0.85;
-          ctx.fillStyle = `rgba(253, 224, 71, ${sAlpha.toFixed(2)})`;
+          ctx.globalAlpha = (1 - sparkPhase) * 0.85;
           ctx.beginPath();
           ctx.arc(sx, sy, 1.4, 0, Math.PI * 2);
           ctx.fill();

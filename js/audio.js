@@ -172,6 +172,15 @@
         osc.connect(gainNode);
         gainNode.connect(this.masterGain);
 
+        osc.onended = () => {
+          try {
+            osc.disconnect();
+            gainNode.disconnect();
+          } catch (e) {
+            // Ignore already-disconnected nodes
+          }
+        };
+
         osc.start(now);
         osc.stop(now + duration + 0.02);
         return true;
@@ -327,6 +336,10 @@
         this.musicStep++;
       };
 
+      if (this.musicIntervalId !== null) {
+        global.clearInterval(this.musicIntervalId);
+        this.musicIntervalId = null;
+      }
       pulseStep();
       this.musicIntervalId = global.setInterval(pulseStep, 850);
       return true;
@@ -338,6 +351,20 @@
         global.clearInterval(this.musicIntervalId);
         this.musicIntervalId = null;
       }
+    }
+
+    dispose() {
+      this.stopMusic();
+      if (this.ctx && typeof this.ctx.close === "function") {
+        try {
+          this.ctx.close();
+        } catch (err) {
+          // Ignore close errors
+        }
+      }
+      this.ctx = null;
+      this.masterGain = null;
+      this.unlocked = false;
     }
 
     getStats() {

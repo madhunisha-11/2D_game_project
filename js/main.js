@@ -267,6 +267,7 @@
       }
 
       if (isLanding || isLevelSelect) {
+        lastRosterKey = "";
         syncProgressionUI();
       }
     }
@@ -751,6 +752,10 @@
 
     // Keyboard Shortcuts
     document.addEventListener("keydown", function (event) {
+      if (event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+      }
+
       if (event.key === "m" || event.key === "M") {
         if (audioSystem && event.isTrusted) {
           audioSystem.unlock();
@@ -775,7 +780,7 @@
 
       if (event.key === "Escape") {
         game.returnToLanding();
-      } else if (event.key === "r" || event.key === "R") {
+      } else if ((event.key === "r" || event.key === "R") && st !== NS.GAME_STATES.READY) {
         game.resetCurrentLevel();
       } else if (event.key === "a" || event.key === "A") {
         game.toggleSelectAllUnits();
@@ -783,6 +788,27 @@
         game.evacuateToNearestExit();
       } else if (event.key >= "1" && event.key <= "9") {
         game.selectUnitById(`P${event.key}`);
+      }
+    });
+
+    document.addEventListener("visibilitychange", function () {
+      if (!audioSystem) {
+        return;
+      }
+      if (document.hidden) {
+        audioSystem.stopMusic();
+      } else {
+        game.lastFrameTime = performance.now();
+        if (game.getState() === NS.GAME_STATES.ACTIVE && !audioSystem.isMuted()) {
+          audioSystem.startMusic();
+        }
+      }
+    });
+
+    window.addEventListener("pagehide", function () {
+      game.stopRenderLoop();
+      if (audioSystem) {
+        audioSystem.stopMusic();
       }
     });
 
