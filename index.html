@@ -30,7 +30,7 @@
           <span class="status-label">SYSTEM READY</span>
           <span class="status-divider" aria-hidden="true">|</span>
           <span class="status-mode" id="landing-state-badge">STATE: LANDING</span>
-          <button id="landing-mute-btn" class="btn btn--hud btn--sound" data-mute-toggle type="button">SOUND: ON</button>
+          <button id="landing-mute-btn" class="btn btn--hud btn--sound" data-mute-toggle data-tooltip="Toggle sound &amp; music (M)" title="Toggle sound &amp; music (M)" type="button"><svg class="ui-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M8 2.5L4.5 5.5H2v5h2.5L8 13.5V2.5zm2.8 2.3a.75.75 0 011.06 0 4.5 4.5 0 010 6.4.75.75 0 11-1.06-1.06 3 3 0 000-4.28.75.75 0 010-1.06z"/></svg><span class="btn__label">SOUND: ON</span></button>
         </div>
       </header>
 
@@ -47,13 +47,14 @@
           </p>
 
           <div class="hero-panel__actions">
-            <button id="play-btn" class="btn btn--primary" type="button">
+            <button id="play-btn" class="btn btn--primary" data-tooltip="Launch the selected evacuation sector" title="Launch the selected evacuation sector" type="button">
               <span class="btn__icon" aria-hidden="true">&#9654;</span>
               <span class="btn__text">PLAY SECTOR</span>
               <span class="btn__sub" id="play-btn-sector">LEVEL 1</span>
             </button>
-            <button id="open-level-select-btn" class="btn btn--ghost btn--nav" type="button">
-              LEVEL SELECT
+            <button id="open-level-select-btn" class="btn btn--ghost btn--nav" data-tooltip="View all sectors and progression" title="View all sectors and progression" type="button">
+              <svg class="ui-icon" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M2 2h5v5H2V2zm7 0h5v5H9V2zM2 9h5v5H2V9zm7 0h5v5H9V9z"/></svg>
+              <span>LEVEL SELECT</span>
             </button>
             <div class="selected-readout" aria-live="polite">
               <span class="selected-readout__label">ACTIVE SELECTION</span>
@@ -65,19 +66,19 @@
 
         <aside class="hero-panel__telemetry" aria-label="System Parameters">
           <div class="telemetry-card">
-            <span class="telemetry-card__label">CORE MECHANIC</span>
+            <span class="telemetry-card__label"><svg class="ui-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M8 1a2.5 2.5 0 100 5 2.5 2.5 0 000-5zM4 8.5A2.5 2.5 0 001.5 11v2h13v-2A2.5 2.5 0 0012 8.5H4z"/></svg>CORE MECHANIC</span>
             <span class="telemetry-card__value">Building Evacuation</span>
           </div>
           <div class="telemetry-card">
-            <span class="telemetry-card__label">PRIMARY EXITS</span>
+            <span class="telemetry-card__label"><svg class="ui-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M2 2h7v12H2V2zm8.5 5H14v2h-3.5v2.5L7.5 8l3-3.5V7z"/></svg>PRIMARY EXITS</span>
             <span class="telemetry-card__value telemetry-card__value--green">Safety Green Zones</span>
           </div>
           <div class="telemetry-card">
-            <span class="telemetry-card__label">THREAT PROFILE</span>
+            <span class="telemetry-card__label"><svg class="ui-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M8 1.5L1.5 13.5h13L8 1.5zm0 4.5v3.5m0 1.8v.2" stroke="currentColor" stroke-width="1.2"/></svg>THREAT PROFILE</span>
             <span class="telemetry-card__value telemetry-card__value--red">Spreading Hazards</span>
           </div>
           <div class="telemetry-card">
-            <span class="telemetry-card__label">VIEWPORT</span>
+            <span class="telemetry-card__label"><svg class="ui-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M1.5 3h13v8.5h-13V3zm4 10h5v1.5h-5V13z"/></svg>VIEWPORT</span>
             <span class="telemetry-card__value">960 &times; 540 Canvas</span>
           </div>
         </aside>
@@ -222,7 +223,7 @@
 
       <footer class="landing-footer">
         <span>BUILDING EVACUATION &bull; G0990</span>
-        <span>PHASE 1 FOUNDATION &bull; HTML5 CANVAS &amp; VANILLA JS</span>
+        <span>EMERGENCY SIMULATION &bull; HTML5 CANVAS &amp; VANILLA JS</span>
       </footer>
     </main>
 
@@ -240,8 +241,8 @@
         </div>
         <div class="command-bar__right">
           <span class="hud-pill hud-pill--evac" id="level-select-progress-pill">UNLOCKED: 1 / 2</span>
-          <button id="level-select-mute-btn" class="btn btn--hud btn--sound" data-mute-toggle type="button">SOUND: ON</button>
-          <button id="reset-progress-btn" class="btn btn--hud" type="button">RESET PROGRESS</button>
+          <button id="level-select-mute-btn" class="btn btn--hud btn--sound" data-mute-toggle data-tooltip="Toggle sound &amp; music (M)" title="Toggle sound &amp; music (M)" type="button"><svg class="ui-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M8 2.5L4.5 5.5H2v5h2.5L8 13.5V2.5zm2.8 2.3a.75.75 0 011.06 0 4.5 4.5 0 010 6.4.75.75 0 11-1.06-1.06 3 3 0 000-4.28.75.75 0 010-1.06z"/></svg><span class="btn__label">SOUND: ON</span></button>
+          <button id="reset-progress-btn" class="btn btn--hud" data-tooltip="Clear saved unlocks and best scores" title="Clear saved unlocks and best scores" type="button">RESET PROGRESS</button>
         </div>
       </header>
 
@@ -336,11 +337,11 @@
     <section id="game-screen" class="screen" aria-label="Tactical Canvas Viewport" hidden>
       <header class="hud-bar">
         <div class="hud-bar__left">
-          <button id="back-to-menu-btn" class="btn btn--ghost" type="button">
+          <button id="back-to-menu-btn" class="btn btn--ghost" data-tooltip="Return to Main Menu (ESC)" title="Return to Main Menu (ESC)" type="button">
             &larr; MAIN MENU
           </button>
-          <button id="hud-levels-btn" class="btn btn--hud" type="button">
-            LEVELS
+          <button id="hud-levels-btn" class="btn btn--hud" data-tooltip="Open Sector Selection" title="Open Sector Selection" type="button">
+            <svg class="ui-icon" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M2 2h5v5H2V2zm7 0h5v5H9V2zM2 9h5v5H2V9zm7 0h5v5H9V9z"/></svg><span>LEVELS</span>
           </button>
           <div class="hud-identity">
             <span class="badge badge--id">G0990</span>
@@ -351,40 +352,40 @@
 
         <div class="hud-bar__right">
           <div class="hud-pill hud-pill--unit" id="hud-selected-badge">SELECTED: P1</div>
-          <button id="nearest-exit-btn" class="btn btn--hud btn--exit" type="button">TO NEAREST EXIT</button>
-          <button id="select-all-btn" class="btn btn--hud" type="button">SELECT ALL</button>
-          <button id="reset-level-btn" class="btn btn--hud" type="button">RESET UNITS</button>
-          <button id="hud-mute-btn" class="btn btn--hud btn--sound" data-mute-toggle type="button">SOUND: ON</button>
+          <button id="nearest-exit-btn" class="btn btn--hud btn--exit" data-tooltip="Route selected person(s) to nearest exit (E)" title="Route selected person(s) to nearest exit (E)" type="button"><svg class="ui-icon" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M3 7h7.2L7.6 4.4 9 3l5 5-5 5-1.4-1.4L10.2 9H3V7z"/></svg><span>TO NEAREST EXIT</span></button>
+          <button id="select-all-btn" class="btn btn--hud" data-tooltip="Toggle controlling all occupants (A)" title="Toggle controlling all occupants (A)" type="button">SELECT ALL</button>
+          <button id="reset-level-btn" class="btn btn--hud" data-tooltip="Restart current sector (R)" title="Restart current sector (R)" type="button">RESET UNITS</button>
+          <button id="hud-mute-btn" class="btn btn--hud btn--sound" data-mute-toggle data-tooltip="Toggle sound &amp; music (M)" title="Toggle sound &amp; music (M)" type="button"><svg class="ui-icon" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M8 2.5L4.5 5.5H2v5h2.5L8 13.5V2.5zm2.8 2.3a.75.75 0 011.06 0 4.5 4.5 0 010 6.4.75.75 0 11-1.06-1.06 3 3 0 000-4.28.75.75 0 010-1.06z"/></svg><span class="btn__label">SOUND: ON</span></button>
           <div class="hud-pill hud-pill--state" id="hud-state-badge">STATE: READY</div>
         </div>
       </header>
 
       <!-- Live Emergency Telemetry HUD -->
       <div class="hud-telemetry-grid" aria-label="Live Evacuation Telemetry">
-        <div class="hud-stat-card hud-stat-card--timer" id="hud-timer-card">
-          <span class="hud-stat-card__label">TIMER</span>
-          <strong class="hud-stat-card__value" id="hud-timer-value">01:30</strong>
+        <div class="hud-stat-card hud-stat-card--timer" id="hud-timer-card" data-tooltip="Countdown until sector timeout" title="Countdown until sector timeout">
+          <span class="hud-stat-card__label"><svg class="ui-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M8 2a6 6 0 100 12A6 6 0 008 2zm.7 3v3.2l2.3 1.3-.7 1.2L7.3 9V5h1.4z"/></svg>TIMER</span>
+          <strong class="hud-stat-card__value" id="hud-timer-value">02:00</strong>
         </div>
-        <div class="hud-stat-card hud-stat-card--score">
-          <span class="hud-stat-card__label">SCORE</span>
+        <div class="hud-stat-card hud-stat-card--score" data-tooltip="Live evacuation &amp; time bonus score" title="Live evacuation &amp; time bonus score">
+          <span class="hud-stat-card__label"><svg class="ui-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M8 1.5l2 4.1 4.5.6-3.2 3.2.8 4.5L8 11.8l-4.1 2.1.8-4.5L1.5 6.2 6 5.6 8 1.5z"/></svg>SCORE</span>
           <strong class="hud-stat-card__value hud-stat-card__value--green" id="hud-score-value">0</strong>
         </div>
-        <div class="hud-stat-card">
-          <span class="hud-stat-card__label">TOTAL PEOPLE</span>
-          <strong class="hud-stat-card__value" id="hud-total-people">5</strong>
+        <div class="hud-stat-card" data-tooltip="Total occupants in this sector" title="Total occupants in this sector">
+          <span class="hud-stat-card__label"><svg class="ui-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M8 2a2.2 2.2 0 110 4.4A2.2 2.2 0 018 2zM3.5 13v-1.2A3.3 3.3 0 016.8 8.5h2.4a3.3 3.3 0 013.3 3.3V13h-9z"/></svg>TOTAL PEOPLE</span>
+          <strong class="hud-stat-card__value" id="hud-total-people">3</strong>
         </div>
-        <div class="hud-stat-card">
-          <span class="hud-stat-card__label">EVACUATED</span>
+        <div class="hud-stat-card" data-tooltip="Occupants safely evacuated" title="Occupants safely evacuated">
+          <span class="hud-stat-card__label"><svg class="ui-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M6.5 11.8L2.8 8.1l1.1-1.1 2.6 2.6 5.6-5.6 1.1 1.1-6.7 6.7z"/></svg>EVACUATED</span>
           <strong class="hud-stat-card__value hud-stat-card__value--green" id="hud-evacuated-people">0</strong>
         </div>
-        <div class="hud-stat-card">
-          <span class="hud-stat-card__label">REMAINING</span>
-          <strong class="hud-stat-card__value hud-stat-card__value--cyan" id="hud-remaining-people">5</strong>
+        <div class="hud-stat-card" data-tooltip="Occupants still inside the building" title="Occupants still inside the building">
+          <span class="hud-stat-card__label"><svg class="ui-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M8 2a6 6 0 100 12A6 6 0 008 2zm-.8 3h1.6v4.2H7.2V5zm0 5.3h1.6v1.6H7.2v-1.6z"/></svg>REMAINING</span>
+          <strong class="hud-stat-card__value hud-stat-card__value--cyan" id="hud-remaining-people">3</strong>
         </div>
-        <div class="hud-stat-card hud-stat-card--hazard" id="hud-hazard-card" role="status" aria-live="polite">
-          <span class="hud-stat-card__label">HAZARD WARNING</span>
+        <div class="hud-stat-card hud-stat-card--hazard" id="hud-hazard-card" role="status" aria-live="polite" data-tooltip="Active fire &amp; smoke danger status" title="Active fire &amp; smoke danger status">
+          <span class="hud-stat-card__label"><svg class="ui-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M8 1.5L1.5 13.5h13L8 1.5zm-.7 4.8h1.4v3.8H7.3V6.3zm0 4.8h1.4v1.4H7.3v-1.4z"/></svg>HAZARD WARNING</span>
           <div class="hud-hazard-meta">
-            <strong class="hud-stat-card__value hud-stat-card__value--amber" id="hud-hazard-badge">2 ZONES (LOW)</strong>
+            <strong class="hud-stat-card__value hud-stat-card__value--amber" id="hud-hazard-badge">1 ZONE (LOW)</strong>
             <span class="hud-hazard-sub" id="hud-hazard-warning">MONITORING SPREAD</span>
           </div>
         </div>

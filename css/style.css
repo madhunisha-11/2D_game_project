@@ -86,6 +86,7 @@ body {
   position: relative;
   z-index: 1;
   width: 100%;
+  min-width: 0;
   max-width: 1240px;
   margin: 0 auto;
   padding: 20px 24px 28px;
@@ -225,6 +226,8 @@ body {
 .command-bar__status {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
+  max-width: 100%;
   gap: 8px;
   padding: 6px 12px;
   background: var(--bg-charcoal-900);
@@ -261,7 +264,7 @@ body {
    ========================================================================== */
 .hero-panel {
   display: grid;
-  grid-template-columns: 1.5fr 1fr;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   gap: 24px;
   padding: 28px;
   background: linear-gradient(135deg, rgba(29, 36, 46, 0.96), rgba(18, 22, 28, 0.96));
@@ -270,6 +273,15 @@ body {
   box-shadow: var(--shadow-panel);
   position: relative;
   overflow: hidden;
+}
+
+.hero-panel > *,
+.briefing-grid > *,
+.panel > *,
+.level-cards > *,
+.level-select-grid > *,
+.instruction-item > * {
+  min-width: 0;
 }
 
 .hero-panel::after {
@@ -314,11 +326,12 @@ body {
 
 .hero-panel__title {
   margin: 0 0 10px;
-  font-size: clamp(2rem, 4vw, 3rem);
+  font-size: clamp(1.45rem, 4vw, 3rem);
   font-weight: 800;
   letter-spacing: 0.04em;
   line-height: 1.08;
   color: var(--text-primary);
+  overflow-wrap: break-word;
 }
 
 .hero-panel__subtitle {
@@ -335,12 +348,18 @@ body {
   gap: 16px;
 }
 
-/* Buttons */
+/* Buttons & Inline Icons */
+.ui-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
   border: none;
   border-radius: var(--radius-md);
   cursor: pointer;
@@ -348,13 +367,47 @@ body {
   font-weight: 700;
   letter-spacing: 0.04em;
   position: relative;
-  overflow: hidden;
+  overflow: visible;
   transition:
     transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 0.18s ease,
     background-color 0.16s ease,
     border-color 0.16s ease,
     color 0.16s ease;
+}
+
+/* Accessible Tooltips */
+[data-tooltip] {
+  position: relative;
+}
+
+[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%) translateY(4px);
+  padding: 5px 10px;
+  border-radius: 5px;
+  background: rgba(12, 15, 19, 0.96);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 30;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+[data-tooltip]:hover::after,
+[data-tooltip]:focus-visible::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
 }
 
 .btn:active:not(:disabled) {
@@ -443,10 +496,19 @@ body {
   border-radius: var(--radius-md);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.telemetry-card:hover {
+  border-color: var(--border-strong);
+  background: rgba(18, 22, 28, 0.88);
 }
 
 .telemetry-card__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-family: var(--font-mono);
   font-size: 0.68rem;
   letter-spacing: 0.08em;
@@ -472,7 +534,7 @@ body {
    ========================================================================== */
 .briefing-grid {
   display: grid;
-  grid-template-columns: 1.25fr 1fr;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   gap: 20px;
 }
 
@@ -491,6 +553,7 @@ body {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
   border-bottom: 1px solid var(--border-subtle);
   padding-bottom: 12px;
@@ -538,6 +601,7 @@ body {
 
 .level-card {
   text-align: left;
+  min-width: 0;
   background: var(--bg-charcoal-900);
   border: 1.5px solid var(--border-subtle);
   border-radius: var(--radius-md);
@@ -657,6 +721,7 @@ body {
 }
 
 .level-select-card {
+  min-width: 0;
   background: var(--bg-charcoal-900);
   border: 1.5px solid var(--border-strong);
   border-radius: var(--radius-md);
@@ -768,7 +833,7 @@ body {
 
 .instruction-item {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 12px;
   align-items: start;
   padding: 12px;
@@ -889,6 +954,7 @@ body {
 .hud-identity {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
@@ -1069,6 +1135,9 @@ body {
 }
 
 .hud-stat-card__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-family: var(--font-mono);
   font-size: 0.68rem;
   font-weight: 700;
@@ -1432,11 +1501,11 @@ body {
    ========================================================================== */
 @media (max-width: 980px) {
   .hero-panel {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .briefing-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .hud-telemetry-grid {
@@ -1445,9 +1514,18 @@ body {
 }
 
 @media (max-width: 640px) {
+  [data-tooltip]::after {
+    display: none;
+  }
+
   .screen {
     padding: 14px 14px 20px;
     gap: 14px;
+  }
+
+  .command-bar,
+  .hud-bar {
+    padding: 10px 12px;
   }
 
   .hero-panel,
@@ -1455,21 +1533,33 @@ body {
     padding: 16px;
   }
 
+  .hero-panel__title {
+    font-size: clamp(1.3rem, 5.8vw, 1.85rem);
+    letter-spacing: 0.025em;
+  }
+
   .level-cards,
   .level-select-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .hero-panel__telemetry {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .hud-telemetry-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .btn--primary {
+  .btn--primary,
+  .btn--nav {
     width: 100%;
+  }
+}
+
+@media (max-width: 440px) {
+  .endgame-stats {
+    grid-template-columns: 1fr;
   }
 }
 

@@ -310,7 +310,13 @@
     function syncMuteButtons() {
       const isMuted = audioSystem ? audioSystem.isMuted() : false;
       muteToggleButtons.forEach((btn) => {
-        btn.textContent = isMuted ? "SOUND: MUTED" : "SOUND: ON";
+        const labelEl = btn.querySelector(".btn__label");
+        const nextText = isMuted ? "SOUND: MUTED" : "SOUND: ON";
+        if (labelEl) {
+          labelEl.textContent = nextText;
+        } else {
+          btn.textContent = nextText;
+        }
         btn.classList.toggle("btn--muted", isMuted);
         btn.setAttribute("aria-pressed", String(isMuted));
       });
