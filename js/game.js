@@ -9,6 +9,7 @@
 
   const GAME_STATES = Object.freeze({
     LANDING: "LANDING",
+    LEVEL_SELECT: "LEVEL_SELECT",
     READY: "READY",
     ACTIVE: "ACTIVE",
     PAUSED: "PAUSED",
@@ -186,6 +187,14 @@
       this.gameEnded = true;
       this.endReason = reason || null;
       this.endDetails = details || null;
+
+      if (nextState === GAME_STATES.COMPLETE && this.levelManager) {
+        const currentLevel = this.levelManager.getCurrentLevel();
+        if (currentLevel && typeof this.levelManager.recordCompletion === "function") {
+          this.levelManager.recordCompletion(currentLevel.id, this.score);
+        }
+      }
+
       this.setState(nextState);
       this.render();
       return true;
@@ -233,13 +242,19 @@
           gameEnded: this.gameEnded,
           endReason: this.endReason,
           endDetails: this.endDetails,
-          tutorial: this.getTutorialInfo()
+          tutorial: this.getTutorialInfo(),
+          progress: typeof this.levelManager.getProgress === "function"
+            ? this.levelManager.getProgress()
+            : null
         });
       }
     }
 
     selectLevel(levelId) {
-      const level = this.levelManager.setCurrentLevel(levelId);
+      const level = this.levelManager.setCurrentLevel(levelId, { enforceLock: true });
+      if (!level) {
+        return null;
+      }
       this.selectedLevelId = level.id;
       this.score = 0;
       this.timeLimit = typeof level.timeLimit === "number" ? level.timeLimit : 90;
@@ -268,21 +283,33 @@
         this.playerManager.spawnForLevel(level);
       }
 
-      if (this.state !== GAME_STATES.LANDING) {
+      if (this.state !== GAME_STATES.LANDING && this.state !== GAME_STATES.LEVEL_SELECT) {
         this.render();
       }
       this.emitHudUpdate();
       return level;
     }
 
-    enterCanvasEnvironment() {
+    enterCanvasEnvironment(optionalLevelId) {
+      const targetId = typeof optionalLevelId === "number" ? optionalLevelId : this.selectedLevelId;
+      if (!this.levelManager.isLevelUnlocked(targetId)) {
+        return false;
+      }
       this.configureCanvas();
-      const level = this.selectLevel(this.selectedLevelId);
-      if (level && level.hasIntro) {
+      const level = this.selectLevel(targetId);
+      if (!level) {
+        return false;
+      }
+      if (level.hasIntro) {
         this.setState(GAME_STATES.READY);
       } else {
         this.setState(GAME_STATES.ACTIVE);
       }
+      return true;
+    }
+
+    openLevelSelect() {
+      this.setState(GAME_STATES.LEVEL_SELECT);
     }
 
     startFromIntro() {
@@ -294,19 +321,21 @@
     goToNextLevel() {
       const levels = this.levelManager.getAllLevels();
       const next = levels.find((l) => l.id === this.selectedLevelId + 1);
-      if (!next) {
+      if (!next || !this.levelManager.isLevelUnlocked(next.id)) {
         return false;
       }
       this.selectedLevelId = next.id;
-      this.enterCanvasEnvironment();
-      return true;
+      return this.enterCanvasEnvironment(next.id);
     }
 
     resetCurrentLevel() {
-      this.selectLevel(this.selectedLevelId);
-      if (this.state !== GAME_STATES.LANDING) {
+      if (!this.selectLevel(this.selectedLevelId)) {
+        return false;
+      }
+      if (this.state !== GAME_STATES.LANDING && this.state !== GAME_STATES.LEVEL_SELECT) {
         this.setState(GAME_STATES.ACTIVE);
       }
+      return true;
     }
 
     returnToLanding() {

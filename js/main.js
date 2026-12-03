@@ -16,12 +16,22 @@
 
     // DOM References
     const landingScreen = document.getElementById("landing-screen");
+    const levelSelectScreen = document.getElementById("level-select-screen");
     const gameScreen = document.getElementById("game-screen");
     const gameCanvas = document.getElementById("game-canvas");
 
     const playBtn = document.getElementById("play-btn");
+    const openLevelSelectBtn = document.getElementById("open-level-select-btn");
     const playBtnSector = document.getElementById("play-btn-sector");
+    const landingLockNotice = document.getElementById("landing-lock-notice");
+
+    const levelSelectBackBtn = document.getElementById("level-select-back-btn");
+    const levelSelectProgressPill = document.getElementById("level-select-progress-pill");
+    const resetProgressBtn = document.getElementById("reset-progress-btn");
+    const levelSelectNotice = document.getElementById("level-select-notice");
+
     const backToMenuBtn = document.getElementById("back-to-menu-btn");
+    const hudLevelsBtn = document.getElementById("hud-levels-btn");
     const selectAllBtn = document.getElementById("select-all-btn");
     const nearestExitBtn = document.getElementById("nearest-exit-btn");
     const resetLevelBtn = document.getElementById("reset-level-btn");
@@ -54,6 +64,7 @@
     const endgameFinalTime = document.getElementById("endgame-final-time");
     const endgameNextBtn = document.getElementById("endgame-next-btn");
     const endgameRestartBtn = document.getElementById("endgame-restart-btn");
+    const endgameLevelsBtn = document.getElementById("endgame-levels-btn");
     const endgameMenuBtn = document.getElementById("endgame-menu-btn");
 
     const levelIntroOverlay = document.getElementById("level-intro-overlay");
@@ -64,6 +75,7 @@
     const levelIntroTime = document.getElementById("level-intro-time");
     const levelIntroHazards = document.getElementById("level-intro-hazards");
     const levelIntroStartBtn = document.getElementById("level-intro-start-btn");
+    const levelIntroLevelsBtn = document.getElementById("level-intro-levels-btn");
     const levelIntroMenuBtn = document.getElementById("level-intro-menu-btn");
 
     const tutorialBanner = document.getElementById("tutorial-banner");
@@ -107,39 +119,128 @@
       });
     }
 
-    function updateLevelSelectionUI(level) {
-      levelCards.forEach((card) => {
-        const cardLevelId = Number(card.getAttribute("data-level-id"));
-        const isSelected = cardLevelId === level.id;
-        card.classList.toggle("level-card--selected", isSelected);
-        card.setAttribute("aria-checked", String(isSelected));
+    function showLockMessage(el, message) {
+      if (!el) {
+        return;
+      }
+      el.textContent = message;
+      el.hidden = false;
+    }
 
-        const pill = card.querySelector(".level-card__pill");
-        if (pill) {
-          pill.textContent = isSelected ? "ACTIVE" : "STANDBY";
-          pill.classList.toggle("level-card__pill--green", isSelected);
-        }
-      });
-
-      if (playBtnSector) {
-        playBtnSector.textContent = level.code;
+    function clearLockMessages() {
+      if (landingLockNotice) {
+        landingLockNotice.hidden = true;
       }
-      if (selectedLevelNameEl) {
-        selectedLevelNameEl.textContent = `${level.code.replace("LEVEL ", "Level ")} — ${level.name}`;
-      }
-      if (hudLevelBadge) {
-        hudLevelBadge.textContent = level.code;
-      }
-      if (hudLevelTitle) {
-        hudLevelTitle.textContent = level.name.toUpperCase();
+      if (levelSelectNotice) {
+        levelSelectNotice.hidden = true;
       }
     }
 
+    function syncProgressionUI() {
+      const levels = levelManager.getAllLevels();
+      const progress = levelManager.getProgress();
+
+      if (levelSelectProgressPill) {
+        levelSelectProgressPill.textContent = `UNLOCKED: ${progress.unlockedLevels.length} / ${levels.length}`;
+      }
+
+      // Sync Landing Screen level preview cards with lock state
+      levelCards.forEach((card) => {
+        const cardLevelId = Number(card.getAttribute("data-level-id"));
+        const unlocked = levelManager.isLevelUnlocked(cardLevelId);
+        const completed = levelManager.isLevelCompleted(cardLevelId);
+        const isSelected = cardLevelId === levelManager.getCurrentLevel().id;
+
+        card.classList.toggle("level-card--locked", !unlocked);
+        card.setAttribute("aria-disabled", String(!unlocked));
+
+        const pill = card.querySelector(".level-card__pill");
+        if (pill) {
+          if (!unlocked) {
+            pill.textContent = "LOCKED";
+            pill.classList.remove("level-card__pill--green");
+            pill.classList.add("level-card__pill--locked");
+          } else if (isSelected) {
+            pill.textContent = completed ? "ACTIVE ✓" : "ACTIVE";
+            pill.classList.add("level-card__pill--green");
+            pill.classList.remove("level-card__pill--locked");
+          } else {
+            pill.textContent = completed ? "CLEARED ✓" : "UNLOCKED";
+            pill.classList.remove("level-card__pill--green", "level-card__pill--locked");
+          }
+        }
+      });
+
+      // Sync Dedicated Level Selection Screen cards
+      levels.forEach((lvl) => {
+        const unlocked = levelManager.isLevelUnlocked(lvl.id);
+        const completed = levelManager.isLevelCompleted(lvl.id);
+        const bestScore = levelManager.getBestScore(lvl.id);
+
+        const cardEl = document.querySelector(`[data-select-level="${lvl.id}"]`);
+        const statusEl = document.getElementById(`ls-status-${lvl.id}`);
+        const descEl = document.getElementById(`ls-desc-${lvl.id}`);
+        const bestEl = document.getElementById(`ls-best-${lvl.id}`);
+        const lockMsgEl = document.getElementById(`ls-lock-msg-${lvl.id}`);
+        const playEl = document.getElementById(`ls-play-${lvl.id}`);
+
+        if (cardEl) {
+          cardEl.classList.toggle("level-select-card--locked", !unlocked);
+        }
+        if (descEl) {
+          descEl.textContent = lvl.description;
+        }
+        if (bestEl) {
+          bestEl.textContent = `Best: ${bestScore}`;
+        }
+        if (statusEl) {
+          statusEl.classList.toggle("level-card__pill--green", unlocked);
+          statusEl.classList.toggle("level-card__pill--locked", !unlocked);
+          statusEl.textContent = !unlocked ? "LOCKED" : completed ? "COMPLETED ✓" : "UNLOCKED";
+        }
+        if (lockMsgEl) {
+          lockMsgEl.hidden = unlocked;
+        }
+        if (playEl) {
+          playEl.disabled = !unlocked;
+          playEl.textContent = unlocked ? `PLAY LEVEL ${lvl.id}` : "LOCKED";
+        }
+      });
+    }
+
+    function updateLevelSelectionUI(level) {
+      levelCards.forEach((card) => {
+        const cardLevelId = Number(card.getAttribute("data-level-id"));
+        const isSelected = level && cardLevelId === level.id;
+        card.classList.toggle("level-card--selected", isSelected);
+        card.setAttribute("aria-checked", String(isSelected));
+      });
+
+      if (level && playBtnSector) {
+        playBtnSector.textContent = level.code;
+      }
+      if (level && selectedLevelNameEl) {
+        selectedLevelNameEl.textContent = `${level.code.replace("LEVEL ", "Level ")} — ${level.name}`;
+      }
+      if (level && hudLevelBadge) {
+        hudLevelBadge.textContent = level.code;
+      }
+      if (level && hudLevelTitle) {
+        hudLevelTitle.textContent = level.name.toUpperCase();
+      }
+      syncProgressionUI();
+    }
+
     function syncScreenWithState(state, currentLevel) {
-      const inCanvas = state !== NS.GAME_STATES.LANDING;
+      const isLanding = state === NS.GAME_STATES.LANDING;
+      const isLevelSelect = state === NS.GAME_STATES.LEVEL_SELECT;
+      const inCanvas = !isLanding && !isLevelSelect;
 
       if (landingScreen) {
-        landingScreen.hidden = inCanvas;
+        landingScreen.hidden = !isLanding;
+      }
+      if (levelSelectScreen) {
+        levelSelectScreen.hidden = !isLevelSelect;
       }
       if (gameScreen) {
         gameScreen.hidden = !inCanvas;
@@ -160,6 +261,10 @@
       if (hudCanvasSize) {
         const logical = levelManager.getLogicalSize();
         hudCanvasSize.textContent = `${logical.width} × ${logical.height}`;
+      }
+
+      if (isLanding || isLevelSelect) {
+        syncProgressionUI();
       }
     }
 
@@ -402,15 +507,25 @@
         endgameFinalTime.textContent = info.formattedTime || "00:00";
       }
       if (endgameNextBtn) {
-        const hasNext = isVictory && info.level && info.level.id === 1;
+        const hasNext =
+          isVictory &&
+          info.level &&
+          info.level.id === 1 &&
+          levelManager.isLevelUnlocked(2);
         endgameNextBtn.hidden = !hasNext;
       }
+      syncProgressionUI();
     }
 
-    // Landing & Navigation Bindings
+    // Landing, Level Selection & Navigation Bindings
     levelCards.forEach((card) => {
       card.addEventListener("click", function () {
         const levelId = Number(card.getAttribute("data-level-id")) || 1;
+        if (!levelManager.isLevelUnlocked(levelId)) {
+          showLockMessage(landingLockNotice, `Level ${levelId} is locked — complete Level ${levelId - 1} to unlock.`);
+          return;
+        }
+        clearLockMessages();
         const level = game.selectLevel(levelId);
         updateLevelSelectionUI(level);
       });
@@ -418,13 +533,78 @@
 
     if (playBtn) {
       playBtn.addEventListener("click", function () {
-        game.enterCanvasEnvironment();
+        clearLockMessages();
+        if (!game.enterCanvasEnvironment()) {
+          showLockMessage(landingLockNotice, "Selected sector is locked. Complete Level 1 first.");
+        }
       });
     }
+
+    if (openLevelSelectBtn) {
+      openLevelSelectBtn.addEventListener("click", function () {
+        clearLockMessages();
+        game.openLevelSelect();
+      });
+    }
+
+    if (levelSelectBackBtn) {
+      levelSelectBackBtn.addEventListener("click", function () {
+        clearLockMessages();
+        game.returnToLanding();
+      });
+    }
+
+    if (resetProgressBtn) {
+      resetProgressBtn.addEventListener("click", function () {
+        levelManager.resetProgress();
+        const fallbackLevel = game.selectLevel(1);
+        updateLevelSelectionUI(fallbackLevel);
+        showLockMessage(levelSelectNotice, "Progress reset — Level 2 is locked until Level 1 is completed.");
+      });
+    }
+
+    document.querySelectorAll("[data-select-level]").forEach((card) => {
+      card.addEventListener("click", function (event) {
+        const levelId = Number(card.getAttribute("data-select-level")) || 1;
+        if (!levelManager.isLevelUnlocked(levelId)) {
+          event.preventDefault();
+          showLockMessage(levelSelectNotice, `Sector ${levelId} is locked — complete Level ${levelId - 1} first.`);
+          return;
+        }
+        if (event.target && event.target.closest("[data-launch-level]")) {
+          return;
+        }
+        clearLockMessages();
+        const level = game.selectLevel(levelId);
+        updateLevelSelectionUI(level);
+        game.enterCanvasEnvironment(levelId);
+      });
+    });
+
+    document.querySelectorAll("[data-launch-level]").forEach((btn) => {
+      btn.addEventListener("click", function () {
+        const levelId = Number(btn.getAttribute("data-launch-level")) || 1;
+        if (!levelManager.isLevelUnlocked(levelId)) {
+          showLockMessage(levelSelectNotice, `Sector ${levelId} is locked — complete Level ${levelId - 1} first.`);
+          return;
+        }
+        clearLockMessages();
+        const level = game.selectLevel(levelId);
+        updateLevelSelectionUI(level);
+        game.enterCanvasEnvironment(levelId);
+      });
+    });
 
     if (backToMenuBtn) {
       backToMenuBtn.addEventListener("click", function () {
         game.returnToLanding();
+      });
+    }
+
+    if (hudLevelsBtn) {
+      hudLevelsBtn.addEventListener("click", function () {
+        clearLockMessages();
+        game.openLevelSelect();
       });
     }
 
@@ -460,6 +640,13 @@
       });
     }
 
+    if (endgameLevelsBtn) {
+      endgameLevelsBtn.addEventListener("click", function () {
+        clearLockMessages();
+        game.openLevelSelect();
+      });
+    }
+
     if (endgameMenuBtn) {
       endgameMenuBtn.addEventListener("click", function () {
         game.returnToLanding();
@@ -469,6 +656,13 @@
     if (levelIntroStartBtn) {
       levelIntroStartBtn.addEventListener("click", function () {
         game.startFromIntro();
+      });
+    }
+
+    if (levelIntroLevelsBtn) {
+      levelIntroLevelsBtn.addEventListener("click", function () {
+        clearLockMessages();
+        game.openLevelSelect();
       });
     }
 
@@ -503,7 +697,14 @@
 
     // Keyboard Shortcuts
     document.addEventListener("keydown", function (event) {
-      if (game.getState() === NS.GAME_STATES.LANDING) {
+      const st = game.getState();
+      if (st === NS.GAME_STATES.LANDING) {
+        return;
+      }
+      if (st === NS.GAME_STATES.LEVEL_SELECT) {
+        if (event.key === "Escape") {
+          game.returnToLanding();
+        }
         return;
       }
 
@@ -522,7 +723,8 @@
 
     window.addEventListener("resize", function () {
       game.configureCanvas();
-      if (game.getState() !== NS.GAME_STATES.LANDING) {
+      const st = game.getState();
+      if (st !== NS.GAME_STATES.LANDING && st !== NS.GAME_STATES.LEVEL_SELECT) {
         game.render();
       }
     });

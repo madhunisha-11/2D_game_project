@@ -51,11 +51,15 @@
               <span class="btn__text">PLAY SECTOR</span>
               <span class="btn__sub" id="play-btn-sector">LEVEL 1</span>
             </button>
+            <button id="open-level-select-btn" class="btn btn--ghost btn--nav" type="button">
+              LEVEL SELECT
+            </button>
             <div class="selected-readout" aria-live="polite">
               <span class="selected-readout__label">ACTIVE SELECTION</span>
               <strong class="selected-readout__value" id="selected-level-name">Level 1 &mdash; Sector A: Ground Lobby</strong>
             </div>
           </div>
+          <p id="landing-lock-notice" class="lock-notice" role="status" aria-live="polite" hidden></p>
         </div>
 
         <aside class="hero-panel__telemetry" aria-label="System Parameters">
@@ -221,12 +225,120 @@
       </footer>
     </main>
 
+    <!-- LEVEL SELECTION SCREEN -->
+    <section id="level-select-screen" class="screen" aria-label="Level Selection and Progression" hidden>
+      <header class="command-bar">
+        <div class="command-bar__brand">
+          <button id="level-select-back-btn" class="btn btn--ghost" type="button">
+            &larr; MAIN MENU
+          </button>
+          <div class="command-bar__meta">
+            <span class="badge badge--id">G0990</span>
+            <span class="badge badge--genre">SECTOR PROGRESSION</span>
+          </div>
+        </div>
+        <div class="command-bar__right">
+          <span class="hud-pill hud-pill--evac" id="level-select-progress-pill">UNLOCKED: 1 / 2</span>
+          <button id="reset-progress-btn" class="btn btn--hud" type="button">RESET PROGRESS</button>
+        </div>
+      </header>
+
+      <div class="panel">
+        <div class="panel__header">
+          <div>
+            <span class="panel__kicker">MISSION DIRECTORY</span>
+            <h2 class="panel__title">Select Evacuation Sector</h2>
+          </div>
+          <span class="panel__tag">PROGRESS SAVED LOCALLY</span>
+        </div>
+
+        <p id="level-select-notice" class="lock-notice" role="status" aria-live="polite" hidden></p>
+
+        <div id="level-select-cards" class="level-select-grid">
+          <!-- Level 1 Card -->
+          <article class="level-select-card" data-select-level="1">
+            <div class="level-card__top">
+              <span class="level-card__code">LEVEL 01</span>
+              <span class="level-card__pill level-card__pill--green" id="ls-status-1">UNLOCKED</span>
+            </div>
+            <div class="level-card__preview">
+              <canvas
+                class="level-preview-canvas"
+                data-preview-level="1"
+                width="320"
+                height="180"
+                aria-label="Level 1 Floor Plan Preview"
+              ></canvas>
+            </div>
+            <div class="level-card__body">
+              <h3 class="level-card__title">Sector A: Ground Lobby (Tutorial)</h3>
+              <p class="level-card__desc" id="ls-desc-1">
+                Beginner tutorial sector with 4 simple rooms, a wide corridor, 3 occupants, and 1 spreading hazard.
+              </p>
+              <div class="level-card__specs">
+                <span>Occupants: 3</span>
+                <span>Exits: 2</span>
+                <span>Timer: 02:00</span>
+                <span id="ls-best-1">Best: 0</span>
+              </div>
+            </div>
+            <div class="level-select-card__footer">
+              <button id="ls-play-1" class="btn btn--primary btn--block" data-launch-level="1" type="button">
+                PLAY LEVEL 1
+              </button>
+            </div>
+          </article>
+
+          <!-- Level 2 Card -->
+          <article class="level-select-card level-select-card--locked" data-select-level="2">
+            <div class="level-card__top">
+              <span class="level-card__code">LEVEL 02</span>
+              <span class="level-card__pill level-card__pill--locked" id="ls-status-2">LOCKED</span>
+            </div>
+            <div class="level-card__preview level-card__preview--wrap">
+              <canvas
+                class="level-preview-canvas"
+                data-preview-level="2"
+                width="320"
+                height="180"
+                aria-label="Level 2 Floor Plan Preview"
+              ></canvas>
+              <div class="level-lock-overlay" id="ls-lock-msg-2">
+                <span class="level-lock-overlay__badge">LOCKED</span>
+                <span>Complete Level 1 to Unlock</span>
+              </div>
+            </div>
+            <div class="level-card__body">
+              <h3 class="level-card__title">Sector B: Research &amp; Ops Wing</h3>
+              <p class="level-card__desc" id="ls-desc-2">
+                Multi-corridor lab &amp; office loop with 6 occupants, blocked passage, and competing hazard patterns.
+              </p>
+              <div class="level-card__specs">
+                <span>Occupants: 6</span>
+                <span>Exits: 2</span>
+                <span>Timer: 01:10</span>
+                <span id="ls-best-2">Best: 0</span>
+              </div>
+            </div>
+            <div class="level-select-card__footer">
+              <button id="ls-play-2" class="btn btn--primary btn--block" data-launch-level="2" type="button" disabled>
+                LOCKED
+              </button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <!-- CANVAS RENDERING WORKSPACE -->
     <section id="game-screen" class="screen" aria-label="Tactical Canvas Viewport" hidden>
       <header class="hud-bar">
         <div class="hud-bar__left">
           <button id="back-to-menu-btn" class="btn btn--ghost" type="button">
-            &larr; BACK TO BRIEFING
+            &larr; MAIN MENU
+          </button>
+          <button id="hud-levels-btn" class="btn btn--hud" type="button">
+            LEVELS
           </button>
           <div class="hud-identity">
             <span class="badge badge--id">G0990</span>
@@ -320,6 +432,7 @@
               <div class="endgame-actions">
                 <button id="endgame-next-btn" class="btn btn--primary" type="button" hidden>NEXT LEVEL: LEVEL 2</button>
                 <button id="endgame-restart-btn" class="btn btn--primary" type="button">RESTART</button>
+                <button id="endgame-levels-btn" class="btn btn--hud" type="button">LEVELS</button>
                 <button id="endgame-menu-btn" class="btn btn--ghost" type="button">MAIN MENU</button>
               </div>
             </div>
@@ -351,6 +464,7 @@
 
               <div class="endgame-actions">
                 <button id="level-intro-start-btn" class="btn btn--primary" type="button">START LEVEL 2</button>
+                <button id="level-intro-levels-btn" class="btn btn--hud" type="button">LEVELS</button>
                 <button id="level-intro-menu-btn" class="btn btn--ghost" type="button">MAIN MENU</button>
               </div>
             </div>

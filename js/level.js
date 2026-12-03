@@ -10,6 +10,7 @@
 
   const LOGICAL_WIDTH = 960;
   const LOGICAL_HEIGHT = 540;
+  const PROGRESS_STORAGE_KEY = "building_evac_g0990_progress_v1";
 
   const LEVELS = {
     1: {
@@ -173,6 +174,118 @@
   class LevelManager {
     constructor() {
       this.currentLevelId = 1;
+      this.progress = this.loadProgress();
+    }
+
+    getDefaultProgress() {
+      return {
+        unlockedLevels: [1],
+        completedLevels: [],
+        bestScores: {}
+      };
+    }
+
+    loadProgress() {
+      const fallback = this.getDefaultProgress();
+      try {
+        if (!global.localStorage) {
+          return fallback;
+        }
+        const raw = global.localStorage.getItem(PROGRESS_STORAGE_KEY);
+        if (!raw) {
+          return fallback;
+        }
+        const parsed = JSON.parse(raw);
+        const unlocked = Array.isArray(parsed.unlockedLevels)
+          ? Array.from(new Set([1].concat(parsed.unlockedLevels.map(Number).filter((id) => Boolean(LEVELS[id])))))
+          : [1];
+        const completed = Array.isArray(parsed.completedLevels)
+          ? Array.from(new Set(parsed.completedLevels.map(Number).filter((id) => Boolean(LEVELS[id]))))
+          : [];
+        const bestScores = parsed.bestScores && typeof parsed.bestScores === "object"
+          ? parsed.bestScores
+          : {};
+        return {
+          unlockedLevels: unlocked,
+          completedLevels: completed,
+          bestScores: bestScores
+        };
+      } catch (err) {
+        return fallback;
+      }
+    }
+
+    saveProgress() {
+      try {
+        if (global.localStorage) {
+          global.localStorage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(this.progress));
+        }
+      } catch (err) {
+        // Ignore storage quota or private-mode access errors gracefully
+      }
+    }
+
+    getProgress() {
+      return {
+        unlockedLevels: this.progress.unlockedLevels.slice(),
+        completedLevels: this.progress.completedLevels.slice(),
+        bestScores: Object.assign({}, this.progress.bestScores)
+      };
+    }
+
+    isLevelUnlocked(levelId) {
+      const id = Number(levelId);
+      return this.progress.unlockedLevels.includes(id);
+    }
+
+    isLevelCompleted(levelId) {
+      const id = Number(levelId);
+      return this.progress.completedLevels.includes(id);
+    }
+
+    getBestScore(levelId) {
+      const id = Number(levelId);
+      return Number(this.progress.bestScores[id]) || 0;
+    }
+
+    unlockLevel(levelId) {
+      const id = Number(levelId);
+      if (!LEVELS[id]) {
+        return false;
+      }
+      if (!this.progress.unlockedLevels.includes(id)) {
+        this.progress.unlockedLevels.push(id);
+        this.saveProgress();
+        return true;
+      }
+      return false;
+    }
+
+    recordCompletion(levelId, score) {
+      const id = Number(levelId);
+      if (!LEVELS[id]) {
+        return;
+      }
+      if (!this.progress.completedLevels.includes(id)) {
+        this.progress.completedLevels.push(id);
+      }
+      const prevBest = this.getBestScore(id);
+      if (typeof score === "number" && score > prevBest) {
+        this.progress.bestScores[id] = score;
+      }
+      if (LEVELS[id + 1]) {
+        this.unlockLevel(id + 1);
+      }
+      this.saveProgress();
+    }
+
+    resetProgress() {
+      this.progress = this.getDefaultProgress();
+      if (!this.isLevelUnlocked(this.currentLevelId)) {
+        this.currentLevelId = 1;
+      }
+      this.saveProgress();
+      return this.getProgress();
     }
 
     getLogicalSize() {
@@ -187,8 +300,12 @@
       return LEVELS[levelId] || LEVELS[1];
     }
 
-    setCurrentLevel(levelId) {
+    setCurrentLevel(levelId, options) {
+      const opts = Object.assign({ enforceLock: true }, options);
       const target = this.getLevel(levelId);
+      if (opts.enforceLock && !this.isLevelUnlocked(target.id)) {
+        return null;
+      }
       this.currentLevelId = target.id;
       return target;
     }
