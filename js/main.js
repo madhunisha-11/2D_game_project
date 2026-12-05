@@ -551,7 +551,7 @@
       if (endgameTitle) {
         endgameTitle.textContent = isVictory
           ? isFinalCampaignVictory
-            ? "ALL SECTORS EVACUATED — MISSION COMPLETE"
+            ? "Congratulations! All Level Completed!"
             : info.level && info.level.isTutorial
             ? "FIRST EVACUATION COMPLETE"
             : "EVACUATION SUCCESSFUL"
@@ -598,7 +598,7 @@
         endgameFinalTime.textContent = info.formattedTime || "00:00";
       }
       if (endgameRestartBtn) {
-        endgameRestartBtn.textContent = isFinalCampaignVictory ? "REPLAY LEVEL 5" : "RESTART";
+        endgameRestartBtn.textContent = isFinalCampaignVictory ? "PLAY AGAIN" : "RESTART";
       }
       if (endgameNextBtn) {
         const hasNext =
