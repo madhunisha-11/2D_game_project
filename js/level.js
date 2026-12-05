@@ -164,6 +164,329 @@
         ]
       },
       responderSpawn: { x: 482, y: 210 }
+    },
+    3: {
+      id: 3,
+      code: "LEVEL 3",
+      name: "Sector C: Medical & Atrium Complex",
+      difficulty: "Medium",
+      isTutorial: false,
+      hasIntro: true,
+      hazardBadgeLabel: "SHIFTING",
+      introSummary: "Rising Danger: 8 occupants across interconnected medical wings with 3 exits and shifting hazard patterns.",
+      timeLimit: 80,
+      description: "Rising Danger: 8 occupants, 3 exits, multiple fire & smoke zones, and shifting hazard patterns.",
+      bounds: { x: 40, y: 40, w: 880, h: 460 },
+      rooms: [
+        { x: 56, y: 56, w: 208, h: 154, label: "TRIAGE", tint: "rgba(56, 189, 248, 0.05)" },
+        { x: 280, y: 56, w: 126, h: 154, label: "ISOLATION", tint: "rgba(245, 158, 11, 0.05)" },
+        { x: 554, y: 56, w: 170, h: 154, label: "PHARMACY", tint: "rgba(167, 139, 250, 0.05)" },
+        { x: 740, y: 56, w: 164, h: 154, label: "ICU WARD", tint: "rgba(251, 113, 133, 0.05)" },
+        { x: 56, y: 328, w: 238, h: 156, label: "DIAGNOSTICS", tint: "rgba(45, 212, 191, 0.05)" },
+        { x: 310, y: 328, w: 300, h: 156, label: "IMAGING", tint: "rgba(234, 179, 8, 0.05)" },
+        { x: 776, y: 328, w: 128, h: 156, label: "RECOVERY", tint: "rgba(34, 197, 94, 0.05)" }
+      ],
+      corridors: [
+        { x: 420, y: 56, w: 120, h: 168, label: "NORTH ATRIUM" },
+        { x: 56, y: 224, w: 848, h: 90, label: "MAIN CORRIDOR" },
+        { x: 626, y: 328, w: 134, h: 156, label: "SOUTH HALL" }
+      ],
+      walls: [
+        // Outer perimeter walls (North Exit 420..540, West Exit 220..320, South Exit 640..760)
+        { x: 40, y: 40, w: 380, h: 16 },
+        { x: 540, y: 40, w: 380, h: 16 },
+        { x: 40, y: 484, w: 600, h: 16 },
+        { x: 760, y: 484, w: 160, h: 16 },
+        { x: 40, y: 40, w: 16, h: 180 },
+        { x: 40, y: 320, w: 16, h: 180 },
+        { x: 904, y: 40, w: 16, h: 460 },
+
+        // North wing vertical dividers
+        { x: 264, y: 56, w: 16, h: 64 },
+        { x: 264, y: 190, w: 16, h: 20 },
+        { x: 406, y: 56, w: 14, h: 68 },
+        { x: 406, y: 194, w: 14, h: 30 },
+        { x: 540, y: 56, w: 14, h: 74 },
+        { x: 540, y: 200, w: 14, h: 24 },
+        { x: 724, y: 56, w: 16, h: 68 },
+        { x: 724, y: 194, w: 16, h: 30 },
+
+        // North corridor partitions (wide 74px+ doorways)
+        { x: 56, y: 210, w: 68, h: 14 },
+        { x: 200, y: 210, w: 120, h: 14 },
+        { x: 394, y: 210, w: 26, h: 14 },
+        { x: 540, y: 210, w: 70, h: 14 },
+        { x: 684, y: 210, w: 102, h: 14 },
+        { x: 860, y: 210, w: 44, h: 14 },
+
+        // South corridor partitions
+        { x: 56, y: 314, w: 80, h: 14 },
+        { x: 212, y: 314, w: 152, h: 14 },
+        { x: 440, y: 314, w: 186, h: 14 },
+        { x: 760, y: 314, w: 48, h: 14 },
+        { x: 880, y: 314, w: 24, h: 14 },
+
+        // South wing vertical dividers
+        { x: 294, y: 328, w: 16, h: 68 },
+        { x: 294, y: 466, w: 16, h: 18 },
+        { x: 610, y: 328, w: 16, h: 70 },
+        { x: 610, y: 468, w: 16, h: 16 },
+        { x: 760, y: 328, w: 16, h: 70 },
+        { x: 760, y: 468, w: 16, h: 16 }
+      ],
+      blockedAreas: [
+        { x: 538, y: 436, w: 72, h: 48, label: "BLOCKED" }
+      ],
+      exits: [
+        { id: "EXIT-N", x: 420, y: 30, w: 120, h: 32, label: "EXIT", side: "north" },
+        { id: "EXIT-W", x: 30, y: 220, w: 32, h: 100, label: "EXIT", side: "west" },
+        { id: "EXIT-S", x: 640, y: 478, w: 120, h: 32, label: "EXIT", side: "south" }
+      ],
+      evacueeSpawns: [
+        { id: "P1", label: "P1", role: "Nurse", color: "#38bdf8", x: 145, y: 125 },
+        { id: "P2", label: "P2", role: "Patient", color: "#f59e0b", x: 345, y: 130 },
+        { id: "P3", label: "P3", role: "Tech", color: "#a78bfa", x: 640, y: 125 },
+        { id: "P4", label: "P4", role: "Doctor", color: "#2dd4bf", x: 825, y: 125 },
+        { id: "P5", label: "P5", role: "Analyst", color: "#fb7185", x: 155, y: 405 },
+        { id: "P6", label: "P6", role: "Surgeon", color: "#eab308", x: 380, y: 405 },
+        { id: "P7", label: "P7", role: "Orderly", color: "#60a5fa", x: 565, y: 380 },
+        { id: "P8", label: "P8", role: "Medic", color: "#34d399", x: 840, y: 405 }
+      ],
+      hazardConfig: {
+        spreadInterval: 2.0,
+        spreadPerStep: 2,
+        maxCells: 52,
+        smokeBlockThreshold: 0.45,
+        smokeToFireTime: 4.5,
+        patternShiftInterval: 9.0,
+        seeds: [
+          { x: 225, y: 268, type: "fire", pattern: "corridor" },
+          { x: 705, y: 268, type: "smoke", pattern: "corridor" },
+          { x: 465, y: 435, type: "fire", pattern: "radial" }
+        ]
+      },
+      responderSpawn: { x: 480, y: 180 }
+    },
+    4: {
+      id: 4,
+      code: "LEVEL 4",
+      name: "Sector D: High-Bay Logistics Wing",
+      difficulty: "Hard",
+      isTutorial: false,
+      hasIntro: true,
+      hazardBadgeLabel: "TEMP BLOCKS",
+      introSummary: "Critical Evacuation: 10 occupants, 3 exits, simultaneous multi-wing hazards, and cyclic temporary blocked shutters.",
+      timeLimit: 72,
+      description: "Critical Evacuation: 10 occupants, 3 exits, simultaneous hazards, and temporary blocked corridor routes.",
+      bounds: { x: 40, y: 40, w: 880, h: 460 },
+      rooms: [
+        { x: 56, y: 56, w: 170, h: 120, label: "LOADING NW", tint: "rgba(56, 189, 248, 0.05)" },
+        { x: 240, y: 56, w: 174, h: 120, label: "TURBINE N", tint: "rgba(245, 158, 11, 0.05)" },
+        { x: 546, y: 56, w: 176, h: 120, label: "REACTOR E", tint: "rgba(167, 139, 250, 0.05)" },
+        { x: 736, y: 56, w: 168, h: 120, label: "CARGO NE", tint: "rgba(251, 113, 133, 0.05)" },
+        { x: 56, y: 346, w: 170, h: 138, label: "COOLING SW", tint: "rgba(45, 212, 191, 0.05)" },
+        { x: 240, y: 346, w: 174, h: 138, label: "BATTERY BAY", tint: "rgba(234, 179, 8, 0.05)" },
+        { x: 546, y: 346, w: 176, h: 138, label: "STAGING S", tint: "rgba(96, 165, 250, 0.05)" },
+        { x: 736, y: 346, w: 168, h: 138, label: "EXIT BAY SE", tint: "rgba(34, 197, 94, 0.05)" }
+      ],
+      corridors: [
+        { x: 428, y: 56, w: 104, h: 428, label: "CENTRAL SPINE" },
+        { x: 56, y: 190, w: 848, h: 142, label: "MID CONCOURSE" }
+      ],
+      walls: [
+        // Outer perimeter walls (West Exit y:78..168, North Exit x:430..530, East Exit y:372..462)
+        { x: 40, y: 40, w: 390, h: 16 },
+        { x: 530, y: 40, w: 390, h: 16 },
+        { x: 40, y: 484, w: 880, h: 16 },
+        { x: 40, y: 40, w: 16, h: 38 },
+        { x: 40, y: 168, w: 16, h: 332 },
+        { x: 904, y: 40, w: 16, h: 332 },
+        { x: 904, y: 462, w: 16, h: 38 },
+
+        // Upper tier divider (y=176)
+        { x: 56, y: 176, w: 94, h: 14 },
+        { x: 226, y: 176, w: 94, h: 14 },
+        { x: 392, y: 176, w: 36, h: 14 },
+        { x: 532, y: 176, w: 92, h: 14 },
+        { x: 698, y: 176, w: 120, h: 14 },
+        { x: 888, y: 176, w: 16, h: 14 },
+
+        // Lower tier divider (y=332)
+        { x: 56, y: 332, w: 74, h: 14 },
+        { x: 204, y: 332, w: 106, h: 14 },
+        { x: 384, y: 332, w: 44, h: 14 },
+        { x: 532, y: 332, w: 94, h: 14 },
+        { x: 700, y: 332, w: 104, h: 14 },
+        { x: 878, y: 332, w: 26, h: 14 },
+
+        // Column x=226
+        { x: 226, y: 56, w: 14, h: 52 },
+        { x: 226, y: 266, w: 14, h: 66 },
+        { x: 226, y: 346, w: 14, h: 64 },
+
+        // Column x=414 (Central Spine West)
+        { x: 414, y: 56, w: 14, h: 56 },
+        { x: 414, y: 266, w: 14, h: 66 },
+        { x: 414, y: 420, w: 14, h: 64 },
+
+        // Column x=532 (Central Spine East)
+        { x: 532, y: 56, w: 14, h: 56 },
+        { x: 532, y: 266, w: 14, h: 66 },
+        { x: 532, y: 420, w: 14, h: 64 },
+
+        // Column x=722
+        { x: 722, y: 56, w: 14, h: 52 },
+        { x: 722, y: 190, w: 14, h: 66 },
+        { x: 722, y: 346, w: 14, h: 64 }
+      ],
+      blockedAreas: [
+        { x: 248, y: 266, w: 70, h: 52, label: "BLOCKED" }
+      ],
+      tempBlockedRoutes: [
+        { id: "GATE-A", x: 428, y: 112, w: 104, h: 18, label: "TEMP BLOCKED", cycle: 28, closedStart: 0, closedEnd: 12 },
+        { id: "GATE-B", x: 722, y: 410, w: 14, h: 74, label: "TEMP BLOCKED", cycle: 28, closedStart: 9, closedEnd: 20 },
+        { id: "GATE-C", x: 150, y: 176, w: 76, h: 14, label: "TEMP BLOCKED", cycle: 28, closedStart: 15, closedEnd: 25 }
+      ],
+      exits: [
+        { id: "EXIT-W", x: 30, y: 78, w: 32, h: 90, label: "EXIT", side: "west" },
+        { id: "EXIT-N", x: 430, y: 30, w: 100, h: 32, label: "EXIT", side: "north" },
+        { id: "EXIT-E", x: 898, y: 372, w: 32, h: 90, label: "EXIT", side: "east" }
+      ],
+      evacueeSpawns: [
+        { id: "P1", label: "P1", role: "Loader", color: "#38bdf8", x: 110, y: 115 },
+        { id: "P2", label: "P2", role: "Tech", color: "#f59e0b", x: 325, y: 115 },
+        { id: "P3", label: "P3", role: "Operator", color: "#a78bfa", x: 635, y: 115 },
+        { id: "P4", label: "P4", role: "Clerk", color: "#2dd4bf", x: 825, y: 115 },
+        { id: "P5", label: "P5", role: "Chief", color: "#fb7185", x: 130, y: 260 },
+        { id: "P6", label: "P6", role: "Control", color: "#eab308", x: 480, y: 225 },
+        { id: "P7", label: "P7", role: "Engineer", color: "#60a5fa", x: 635, y: 245 },
+        { id: "P8", label: "P8", role: "Spotter", color: "#34d399", x: 825, y: 255 },
+        { id: "P9", label: "P9", role: "Coolant", color: "#c084fc", x: 130, y: 415 },
+        { id: "P10", label: "P10", role: "Lead", color: "#fb923c", x: 635, y: 415 }
+      ],
+      hazardConfig: {
+        spreadInterval: 2.05,
+        spreadPerStep: 2,
+        maxCells: 52,
+        smokeBlockThreshold: 0.45,
+        smokeToFireTime: 4.5,
+        patternShiftInterval: 11.0,
+        seeds: [
+          { x: 375, y: 265, type: "fire", pattern: "corridor" },
+          { x: 480, y: 385, type: "smoke", pattern: "radial" },
+          { x: 300, y: 385, type: "fire", pattern: "radial" },
+          { x: 775, y: 305, type: "smoke", pattern: "corridor" }
+        ]
+      },
+      responderSpawn: { x: 480, y: 225 }
+    },
+    5: {
+      id: 5,
+      code: "LEVEL 5",
+      name: "Sector E: Command Bunker Overrun",
+      difficulty: "Very Hard",
+      isTutorial: false,
+      hasIntro: true,
+      hazardBadgeLabel: "DYNAMIC EXTREME",
+      introSummary: "Final Emergency: 12 occupants across a fortified bunker with only 2 exits, simultaneous firefronts, and dynamically shifting danger areas.",
+      timeLimit: 65,
+      description: "Final Emergency: 12 occupants, only 2 opposite exits, multiple hazards, and dynamically shifting danger areas.",
+      bounds: { x: 40, y: 40, w: 880, h: 460 },
+      rooms: [
+        { x: 56, y: 56, w: 200, h: 128, label: "NORTH AIRLOCK", tint: "rgba(34, 197, 94, 0.05)" },
+        { x: 270, y: 56, w: 206, h: 128, label: "COMMAND N", tint: "rgba(56, 189, 248, 0.05)" },
+        { x: 490, y: 56, w: 206, h: 128, label: "SERVER CORE", tint: "rgba(245, 158, 11, 0.05)" },
+        { x: 710, y: 56, w: 194, h: 128, label: "COMMS BAY", tint: "rgba(167, 139, 250, 0.05)" },
+        { x: 56, y: 198, w: 200, h: 132, label: "WEST BUNKER", tint: "rgba(251, 113, 133, 0.05)" },
+        { x: 270, y: 198, w: 206, h: 132, label: "TURBINE HUB", tint: "rgba(234, 179, 8, 0.05)" },
+        { x: 490, y: 198, w: 206, h: 132, label: "CONDUIT BAY", tint: "rgba(45, 212, 191, 0.05)" },
+        { x: 710, y: 198, w: 194, h: 132, label: "HAZMAT PREP", tint: "rgba(96, 165, 250, 0.05)" },
+        { x: 56, y: 344, w: 200, h: 140, label: "MED POD", tint: "rgba(192, 132, 252, 0.05)" },
+        { x: 270, y: 344, w: 206, h: 140, label: "VAULT WEST", tint: "rgba(251, 146, 60, 0.05)" },
+        { x: 490, y: 344, w: 206, h: 140, label: "VAULT EAST", tint: "rgba(56, 189, 248, 0.05)" },
+        { x: 710, y: 344, w: 194, h: 140, label: "DOCKING SE", tint: "rgba(34, 197, 94, 0.05)" }
+      ],
+      corridors: [],
+      walls: [
+        // Outer perimeter walls (ONLY 2 Exits: North-West 150..250 & South-East 380..480)
+        { x: 40, y: 40, w: 110, h: 16 },
+        { x: 250, y: 40, w: 670, h: 16 },
+        { x: 40, y: 484, w: 880, h: 16 },
+        { x: 40, y: 40, w: 16, h: 460 },
+        { x: 904, y: 40, w: 16, h: 340 },
+        { x: 904, y: 480, w: 16, h: 20 },
+
+        // Horizontal Partition 1 (y=184)
+        { x: 56, y: 184, w: 54, h: 14 },
+        { x: 184, y: 184, w: 156, h: 14 },
+        { x: 412, y: 184, w: 148, h: 14 },
+        { x: 634, y: 184, w: 146, h: 14 },
+        { x: 854, y: 184, w: 50, h: 14 },
+
+        // Horizontal Partition 2 (y=330)
+        { x: 56, y: 330, w: 130, h: 14 },
+        { x: 256, y: 330, w: 140, h: 14 },
+        { x: 470, y: 330, w: 140, h: 14 },
+        { x: 684, y: 330, w: 110, h: 14 },
+        { x: 868, y: 330, w: 36, h: 14 },
+
+        // Vertical Divider 1 (x=256)
+        { x: 256, y: 56, w: 14, h: 52 },
+        { x: 256, y: 198, w: 14, h: 58 },
+        { x: 256, y: 344, w: 14, h: 66 },
+
+        // Vertical Divider 2 (x=476)
+        { x: 476, y: 56, w: 14, h: 64 },
+        { x: 476, y: 198, w: 14, h: 52 },
+        { x: 476, y: 344, w: 14, h: 60 },
+
+        // Vertical Divider 3 (x=696)
+        { x: 696, y: 56, w: 14, h: 58 },
+        { x: 696, y: 198, w: 14, h: 60 },
+        { x: 696, y: 344, w: 14, h: 56 }
+      ],
+      blockedAreas: [
+        { x: 56, y: 432, w: 72, h: 52, label: "BLOCKED" },
+        { x: 832, y: 56, w: 72, h: 52, label: "BLOCKED" }
+      ],
+      exits: [
+        { id: "EXIT-N", x: 150, y: 30, w: 100, h: 32, label: "EXIT", side: "north" },
+        { id: "EXIT-E", x: 898, y: 380, w: 32, h: 100, label: "EXIT", side: "east" }
+      ],
+      evacueeSpawns: [
+        { id: "P1", label: "P1", role: "Commander", color: "#38bdf8", x: 105, y: 115 },
+        { id: "P2", label: "P2", role: "Tactical", color: "#f59e0b", x: 330, y: 115 },
+        { id: "P3", label: "P3", role: "SysAdmin", color: "#a78bfa", x: 585, y: 115 },
+        { id: "P4", label: "P4", role: "Comms", color: "#2dd4bf", x: 765, y: 120 },
+        { id: "P5", label: "P5", role: "Scout", color: "#fb7185", x: 135, y: 260 },
+        { id: "P6", label: "P6", role: "Engineer", color: "#eab308", x: 345, y: 260 },
+        { id: "P7", label: "P7", role: "Specialist", color: "#60a5fa", x: 585, y: 260 },
+        { id: "P8", label: "P8", role: "Hazmat", color: "#34d399", x: 810, y: 260 },
+        { id: "P9", label: "P9", role: "Medic", color: "#c084fc", x: 175, y: 405 },
+        { id: "P10", label: "P10", role: "Guard", color: "#fb923c", x: 375, y: 410 },
+        { id: "P11", label: "P11", role: "Security", color: "#f472b6", x: 585, y: 415 },
+        { id: "P12", label: "P12", role: "Pilot", color: "#22d3ee", x: 785, y: 425 }
+      ],
+      hazardConfig: {
+        spreadInterval: 1.55,
+        spreadPerStep: 2,
+        maxCells: 68,
+        smokeBlockThreshold: 0.42,
+        smokeToFireTime: 3.6,
+        patternShiftInterval: 6.0,
+        seeds: [
+          { x: 195, y: 260, type: "fire", pattern: "corridor" },
+          { x: 435, y: 115, type: "fire", pattern: "corridor" },
+          { x: 525, y: 305, type: "smoke", pattern: "radial" },
+          { x: 750, y: 215, type: "fire", pattern: "corridor" }
+        ],
+        dynamicDangerZones: [
+          { id: "DYN-N", x: 345, y: 176, w: 62, h: 42, label: "FLASHPOINT", cycle: 24, warnDuration: 2.5, activeStart: 4, activeEnd: 14 },
+          { id: "DYN-C", x: 472, y: 256, w: 46, h: 64, label: "VENT FLARE", cycle: 24, warnDuration: 2.5, activeStart: 10, activeEnd: 20 },
+          { id: "DYN-S", x: 618, y: 326, w: 62, h: 42, label: "FLASHPOINT", cycle: 24, warnDuration: 2.5, activeStart: 16, activeEnd: 24 }
+        ]
+      },
+      responderSpawn: { x: 105, y: 115 }
     }
   };
 
@@ -174,8 +497,35 @@
   class LevelManager {
     constructor() {
       this.currentLevelId = 1;
+      this.elapsedTime = 0;
       this.progress = this.loadProgress();
       this.blueprintCache = new Map();
+    }
+
+    setElapsedTime(elapsedSeconds) {
+      this.elapsedTime = Math.max(0, Number(elapsedSeconds) || 0);
+    }
+
+    getElapsedTime() {
+      return this.elapsedTime;
+    }
+
+    getCampaignSummary() {
+      const levels = this.getAllLevels();
+      let completedCount = 0;
+      let totalBestScore = 0;
+      levels.forEach((lvl) => {
+        if (this.isLevelCompleted(lvl.id)) {
+          completedCount++;
+        }
+        totalBestScore += this.getBestScore(lvl.id);
+      });
+      return {
+        totalLevels: levels.length,
+        completedCount,
+        totalBestScore,
+        allCompleted: completedCount === levels.length
+      };
     }
 
     getDefaultProgress() {
@@ -308,6 +658,7 @@
         return null;
       }
       this.currentLevelId = target.id;
+      this.elapsedTime = 0;
       return target;
     }
 
@@ -315,10 +666,58 @@
       return this.getLevel(this.currentLevelId);
     }
 
-    getObstacles(level) {
+    getTemporaryRouteStates(level, optionalElapsed) {
+      if (!level || !Array.isArray(level.tempBlockedRoutes) || level.tempBlockedRoutes.length === 0) {
+        return [];
+      }
+      const elapsed = typeof optionalElapsed === "number" ? optionalElapsed : this.elapsedTime;
+      return level.tempBlockedRoutes.map((route) => {
+        const cycle = route.cycle && route.cycle > 0 ? route.cycle : 30;
+        const t = elapsed % cycle;
+        const closedStart = typeof route.closedStart === "number" ? route.closedStart : 0;
+        const closedEnd = typeof route.closedEnd === "number" ? route.closedEnd : cycle / 2;
+        const isClosed = closedStart <= closedEnd
+          ? (t >= closedStart && t < closedEnd)
+          : (t >= closedStart || t < closedEnd);
+
+        let secondsUntilChange = 0;
+        if (isClosed) {
+          secondsUntilChange = t < closedEnd ? (closedEnd - t) : (cycle - t + closedEnd);
+        } else {
+          secondsUntilChange = t < closedStart ? (closedStart - t) : (cycle - t + closedStart);
+        }
+
+        const isClosingSoon = !isClosed && secondsUntilChange <= 3.0;
+        return {
+          id: route.id,
+          x: route.x,
+          y: route.y,
+          w: route.w,
+          h: route.h,
+          label: route.label || "TEMP BLOCKED",
+          isClosed,
+          isClosingSoon,
+          secondsUntilChange
+        };
+      });
+    }
+
+    getActiveTemporaryBlocks(level, optionalElapsed) {
+      return this.getTemporaryRouteStates(level, optionalElapsed).filter((r) => r.isClosed);
+    }
+
+    getObstacles(level, includeTemporary) {
       const walls = Array.isArray(level.walls) ? level.walls : [];
       const blocked = Array.isArray(level.blockedAreas) ? level.blockedAreas : [];
-      return walls.concat(blocked);
+      const staticAll = walls.concat(blocked);
+      if (includeTemporary === true || typeof includeTemporary === "number") {
+        const temp = this.getActiveTemporaryBlocks(
+          level,
+          typeof includeTemporary === "number" ? includeTemporary : this.elapsedTime
+        );
+        return staticAll.concat(temp);
+      }
+      return staticAll;
     }
 
     getExitAtPoint(level, x, y, pad) {
@@ -334,7 +733,7 @@
       return null;
     }
 
-    isPointBlocked(level, x, y) {
+    isPointBlocked(level, x, y, optionalElapsed) {
       if (this.getExitAtPoint(level, x, y)) {
         return false;
       }
@@ -344,13 +743,88 @@
         return true;
       }
 
-      const obstacles = this.getObstacles(level);
+      const obstacles = this.getObstacles(
+        level,
+        typeof optionalElapsed === "number" ? optionalElapsed : true
+      );
       for (let i = 0; i < obstacles.length; i++) {
         if (pointInRect(x, y, obstacles[i])) {
           return true;
         }
       }
       return false;
+    }
+
+    drawTemporaryBlockedRoutes(ctx, level, optionalElapsed, pulsePhase) {
+      const routes = this.getTemporaryRouteStates(level, optionalElapsed);
+      if (routes.length === 0) {
+        return;
+      }
+
+      const pulse = 0.55 + 0.35 * Math.sin((pulsePhase || 0) * 2.5);
+      routes.forEach((route) => {
+        ctx.save();
+        if (route.isClosed) {
+          ctx.fillStyle = `rgba(245, 158, 11, ${(0.24 + 0.1 * pulse).toFixed(2)})`;
+          ctx.fillRect(route.x, route.y, route.w, route.h);
+
+          ctx.beginPath();
+          ctx.rect(route.x, route.y, route.w, route.h);
+          ctx.clip();
+          ctx.strokeStyle = "rgba(251, 191, 36, 0.52)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let d = -route.h; d < route.w + route.h; d += 10) {
+            ctx.moveTo(route.x + d, route.y);
+            ctx.lineTo(route.x + d - route.h, route.y + route.h);
+          }
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.save();
+          ctx.strokeStyle = "#f59e0b";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(route.x + 0.5, route.y + 0.5, route.w - 1, route.h - 1);
+
+          const badgeText = `TEMP BLOCKED ${Math.ceil(route.secondsUntilChange)}s`;
+          const cx = route.x + route.w / 2;
+          const cy = route.y + route.h / 2;
+          const bw = badgeText.length * 6.2 + 12;
+          ctx.fillStyle = "rgba(12, 15, 19, 0.9)";
+          ctx.fillRect(cx - bw / 2, cy - 8, bw, 16);
+          ctx.strokeStyle = "rgba(245, 158, 11, 0.85)";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(cx - bw / 2, cy - 8, bw, 16);
+          ctx.fillStyle = "#fde68a";
+          ctx.font = "700 9px Consolas, monospace";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(badgeText, cx, cy);
+        } else {
+          ctx.setLineDash([5, 5]);
+          ctx.strokeStyle = route.isClosingSoon
+            ? `rgba(245, 158, 11, ${pulse.toFixed(2)})`
+            : "rgba(34, 197, 94, 0.48)";
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(route.x + 1, route.y + 1, route.w - 2, route.h - 2);
+          ctx.setLineDash([]);
+
+          const statusText = route.isClosingSoon
+            ? `CLOSING ${Math.ceil(route.secondsUntilChange)}s`
+            : `OPEN ${Math.ceil(route.secondsUntilChange)}s`;
+          const cx = route.x + route.w / 2;
+          const cy = route.y + route.h / 2;
+          const bw = statusText.length * 6 + 10;
+          ctx.fillStyle = "rgba(12, 15, 19, 0.78)";
+          ctx.fillRect(cx - bw / 2, cy - 7, bw, 14);
+          ctx.fillStyle = route.isClosingSoon ? "#fbbf24" : "#86efac";
+          ctx.font = "700 8px Consolas, monospace";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(statusText, cx, cy);
+        }
+        ctx.restore();
+      });
     }
 
     /**

@@ -24,7 +24,7 @@
           <div class="command-bar__meta">
             <span class="badge badge--id">GAME ID: G0990</span>
             <span class="badge badge--genre">EMERGENCY RESPONSE</span>
-            <span class="badge badge--difficulty">DIFFICULTY: EASY</span>
+            <span class="badge badge--difficulty">DIFFICULTY: EASY &ndash; VERY HARD</span>
           </div>
         </div>
         <div class="command-bar__status" role="status" aria-live="polite">
@@ -41,7 +41,7 @@
         <div class="hero-panel__content">
           <div class="hero-panel__eyebrow">
             <span class="alert-tag">SINGLE-SCREEN 2D SIMULATION</span>
-            <span class="sector-tag">2 PLAYABLE SECTORS</span>
+            <span class="sector-tag">5 PLAYABLE SECTORS</span>
           </div>
           <h1 id="game-title" class="hero-panel__title">BUILDING EVACUATION</h1>
           <p class="hero-panel__subtitle">
@@ -125,7 +125,7 @@
                 <p class="level-card__desc">Beginner tutorial: 4 open rooms, wide corridor, 3 occupants, and 1 spreading hazard.</p>
                 <div class="level-card__specs">
                   <span>Exits: 2</span>
-                  <span>Difficulty: Easy</span>
+                  <span class="diff-pill diff-pill--easy">Difficulty: Easy</span>
                   <span>Tutorial</span>
                 </div>
               </div>
@@ -157,8 +157,104 @@
                 <p class="level-card__desc">Challenge wing: 6 occupants, blocked passage, dual exits, and competing hazard patterns.</p>
                 <div class="level-card__specs">
                   <span>Exits: 2</span>
-                  <span>Difficulty: Easy</span>
+                  <span class="diff-pill diff-pill--easy">Difficulty: Easy</span>
                   <span>6 Occupants</span>
+                </div>
+              </div>
+            </button>
+
+            <!-- Level 3 Preview Card -->
+            <button
+              type="button"
+              class="level-card level-card--locked"
+              data-level-id="3"
+              role="radio"
+              aria-checked="false"
+            >
+              <div class="level-card__top">
+                <span class="level-card__code">LEVEL 03</span>
+                <span class="level-card__pill level-card__pill--locked">LOCKED</span>
+              </div>
+              <div class="level-card__preview">
+                <canvas
+                  class="level-preview-canvas"
+                  data-preview-level="3"
+                  width="320"
+                  height="180"
+                  aria-label="Level 3 Floor Plan Blueprint Preview"
+                ></canvas>
+              </div>
+              <div class="level-card__body">
+                <h3 class="level-card__title">Sector C: Medical &amp; Atrium Complex</h3>
+                <p class="level-card__desc">Rising Danger: 8 occupants, 3 exits, multiple fire &amp; smoke zones, and shifting patterns.</p>
+                <div class="level-card__specs">
+                  <span>Exits: 3</span>
+                  <span class="diff-pill diff-pill--medium">Difficulty: Medium</span>
+                  <span>8 Occupants</span>
+                </div>
+              </div>
+            </button>
+
+            <!-- Level 4 Preview Card -->
+            <button
+              type="button"
+              class="level-card level-card--locked"
+              data-level-id="4"
+              role="radio"
+              aria-checked="false"
+            >
+              <div class="level-card__top">
+                <span class="level-card__code">LEVEL 04</span>
+                <span class="level-card__pill level-card__pill--locked">LOCKED</span>
+              </div>
+              <div class="level-card__preview">
+                <canvas
+                  class="level-preview-canvas"
+                  data-preview-level="4"
+                  width="320"
+                  height="180"
+                  aria-label="Level 4 Floor Plan Blueprint Preview"
+                ></canvas>
+              </div>
+              <div class="level-card__body">
+                <h3 class="level-card__title">Sector D: High-Bay Logistics Wing</h3>
+                <p class="level-card__desc">Critical Evacuation: 10 occupants, 3 exits, simultaneous hazards, and temporary blocked shutters.</p>
+                <div class="level-card__specs">
+                  <span>Exits: 3</span>
+                  <span class="diff-pill diff-pill--hard">Difficulty: Hard</span>
+                  <span>10 Occupants</span>
+                </div>
+              </div>
+            </button>
+
+            <!-- Level 5 Preview Card -->
+            <button
+              type="button"
+              class="level-card level-card--locked"
+              data-level-id="5"
+              role="radio"
+              aria-checked="false"
+            >
+              <div class="level-card__top">
+                <span class="level-card__code">LEVEL 05</span>
+                <span class="level-card__pill level-card__pill--locked">LOCKED</span>
+              </div>
+              <div class="level-card__preview">
+                <canvas
+                  class="level-preview-canvas"
+                  data-preview-level="5"
+                  width="320"
+                  height="180"
+                  aria-label="Level 5 Floor Plan Blueprint Preview"
+                ></canvas>
+              </div>
+              <div class="level-card__body">
+                <h3 class="level-card__title">Sector E: Command Bunker Overrun</h3>
+                <p class="level-card__desc">Final Emergency: 12 occupants, only 2 exits, multiple hazards, and dynamically changing danger areas.</p>
+                <div class="level-card__specs">
+                  <span>Exits: 2</span>
+                  <span class="diff-pill diff-pill--very-hard">Difficulty: Very Hard</span>
+                  <span>12 Occupants</span>
                 </div>
               </div>
             </button>
@@ -200,8 +296,8 @@
             <li class="instruction-item">
               <span class="instruction-item__step">04</span>
               <div class="instruction-item__content">
-                <h3>Clear Both Sectors</h3>
-                <p>Select either Level 1 or Level 2 from the sector preview to inspect its layout in the tactical canvas environment.</p>
+                <h3>Clear All 5 Sectors</h3>
+                <p>Complete each sector sequentially from Level 1 to Level 5 across escalating building layouts, temporary route shutters, and dynamic danger zones.</p>
               </div>
             </li>
           </ol>
@@ -242,7 +338,7 @@
           </div>
         </div>
         <div class="command-bar__right">
-          <span class="hud-pill hud-pill--evac" id="level-select-progress-pill">UNLOCKED: 1 / 2</span>
+          <span class="hud-pill hud-pill--evac" id="level-select-progress-pill">UNLOCKED: 1 / 5</span>
           <button id="level-select-mute-btn" class="btn btn--hud btn--sound" data-mute-toggle data-tooltip="Toggle sound &amp; music (M)" title="Toggle sound &amp; music (M)" type="button"><svg class="ui-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M8 2.5L4.5 5.5H2v5h2.5L8 13.5V2.5zm2.8 2.3a.75.75 0 011.06 0 4.5 4.5 0 010 6.4.75.75 0 11-1.06-1.06 3 3 0 000-4.28.75.75 0 010-1.06z"/></svg><span class="btn__label">SOUND: ON</span></button>
           <button id="reset-progress-btn" class="btn btn--hud" data-tooltip="Clear saved unlocks and best scores" title="Clear saved unlocks and best scores" type="button">RESET PROGRESS</button>
         </div>
@@ -284,6 +380,7 @@
                 <span>Occupants: 3</span>
                 <span>Exits: 2</span>
                 <span>Timer: 02:00</span>
+                <span class="diff-pill diff-pill--easy">Easy</span>
                 <span id="ls-best-1">Best: 0</span>
               </div>
             </div>
@@ -322,11 +419,129 @@
                 <span>Occupants: 6</span>
                 <span>Exits: 2</span>
                 <span>Timer: 01:35</span>
+                <span class="diff-pill diff-pill--easy">Easy</span>
                 <span id="ls-best-2">Best: 0</span>
               </div>
             </div>
             <div class="level-select-card__footer">
               <button id="ls-play-2" class="btn btn--primary btn--block" data-launch-level="2" type="button" disabled>
+                LOCKED
+              </button>
+            </div>
+          </article>
+
+          <!-- Level 3 Card -->
+          <article class="level-select-card level-select-card--locked" data-select-level="3">
+            <div class="level-card__top">
+              <span class="level-card__code">LEVEL 03 &bull; RISING DANGER</span>
+              <span class="level-card__pill level-card__pill--locked" id="ls-status-3">LOCKED</span>
+            </div>
+            <div class="level-card__preview level-card__preview--wrap">
+              <canvas
+                class="level-preview-canvas"
+                data-preview-level="3"
+                width="320"
+                height="180"
+                aria-label="Level 3 Floor Plan Preview"
+              ></canvas>
+              <div class="level-lock-overlay" id="ls-lock-msg-3">
+                <span class="level-lock-overlay__badge">LOCKED</span>
+                <span>Complete Level 2 to Unlock</span>
+              </div>
+            </div>
+            <div class="level-card__body">
+              <h3 class="level-card__title">Sector C: Medical &amp; Atrium Complex</h3>
+              <p class="level-card__desc" id="ls-desc-3">
+                Rising Danger: 8 occupants, 3 exits, multiple fire &amp; smoke zones, and shifting hazard patterns.
+              </p>
+              <div class="level-card__specs">
+                <span>Occupants: 8</span>
+                <span>Exits: 3</span>
+                <span>Timer: 01:20</span>
+                <span class="diff-pill diff-pill--medium">Medium</span>
+                <span id="ls-best-3">Best: 0</span>
+              </div>
+            </div>
+            <div class="level-select-card__footer">
+              <button id="ls-play-3" class="btn btn--primary btn--block" data-launch-level="3" type="button" disabled>
+                LOCKED
+              </button>
+            </div>
+          </article>
+
+          <!-- Level 4 Card -->
+          <article class="level-select-card level-select-card--locked" data-select-level="4">
+            <div class="level-card__top">
+              <span class="level-card__code">LEVEL 04 &bull; CRITICAL EVACUATION</span>
+              <span class="level-card__pill level-card__pill--locked" id="ls-status-4">LOCKED</span>
+            </div>
+            <div class="level-card__preview level-card__preview--wrap">
+              <canvas
+                class="level-preview-canvas"
+                data-preview-level="4"
+                width="320"
+                height="180"
+                aria-label="Level 4 Floor Plan Preview"
+              ></canvas>
+              <div class="level-lock-overlay" id="ls-lock-msg-4">
+                <span class="level-lock-overlay__badge">LOCKED</span>
+                <span>Complete Level 3 to Unlock</span>
+              </div>
+            </div>
+            <div class="level-card__body">
+              <h3 class="level-card__title">Sector D: High-Bay Logistics Wing</h3>
+              <p class="level-card__desc" id="ls-desc-4">
+                Critical Evacuation: 10 occupants, 3 exits, simultaneous hazards, and temporary blocked corridor routes.
+              </p>
+              <div class="level-card__specs">
+                <span>Occupants: 10</span>
+                <span>Exits: 3</span>
+                <span>Timer: 01:12</span>
+                <span class="diff-pill diff-pill--hard">Hard</span>
+                <span id="ls-best-4">Best: 0</span>
+              </div>
+            </div>
+            <div class="level-select-card__footer">
+              <button id="ls-play-4" class="btn btn--primary btn--block" data-launch-level="4" type="button" disabled>
+                LOCKED
+              </button>
+            </div>
+          </article>
+
+          <!-- Level 5 Card -->
+          <article class="level-select-card level-select-card--locked" data-select-level="5">
+            <div class="level-card__top">
+              <span class="level-card__code">LEVEL 05 &bull; FINAL EMERGENCY</span>
+              <span class="level-card__pill level-card__pill--locked" id="ls-status-5">LOCKED</span>
+            </div>
+            <div class="level-card__preview level-card__preview--wrap">
+              <canvas
+                class="level-preview-canvas"
+                data-preview-level="5"
+                width="320"
+                height="180"
+                aria-label="Level 5 Floor Plan Preview"
+              ></canvas>
+              <div class="level-lock-overlay" id="ls-lock-msg-5">
+                <span class="level-lock-overlay__badge">LOCKED</span>
+                <span>Complete Level 4 to Unlock</span>
+              </div>
+            </div>
+            <div class="level-card__body">
+              <h3 class="level-card__title">Sector E: Command Bunker Overrun</h3>
+              <p class="level-card__desc" id="ls-desc-5">
+                Final Emergency: 12 occupants, only 2 opposite exits, multiple hazards, and dynamically shifting danger areas.
+              </p>
+              <div class="level-card__specs">
+                <span>Occupants: 12</span>
+                <span>Exits: 2</span>
+                <span>Timer: 01:05</span>
+                <span class="diff-pill diff-pill--very-hard">Very Hard</span>
+                <span id="ls-best-5">Best: 0</span>
+              </div>
+            </div>
+            <div class="level-select-card__footer">
+              <button id="ls-play-5" class="btn btn--primary btn--block" data-launch-level="5" type="button" disabled>
                 LOCKED
               </button>
             </div>
@@ -348,6 +563,7 @@
           <div class="hud-identity">
             <span class="badge badge--id">G0990</span>
             <span class="hud-level-pill" id="hud-level-badge">LEVEL 1</span>
+            <span class="diff-pill diff-pill--easy" id="hud-difficulty-pill">EASY</span>
             <span class="hud-level-title" id="hud-level-title">SECTOR A: GROUND LOBBY</span>
           </div>
         </div>
@@ -420,6 +636,11 @@
               <h2 class="endgame-title" id="endgame-title">EVACUATION SUCCESSFUL</h2>
               <p class="endgame-reason" id="endgame-reason">All occupants safely evacuated.</p>
 
+              <div class="endgame-campaign-banner" id="endgame-campaign-banner" hidden>
+                <span class="endgame-campaign-banner__label">ALL 5 SECTORS CLEARED &bull; CAMPAIGN SCORE</span>
+                <strong class="endgame-campaign-banner__score" id="endgame-campaign-score">0</strong>
+              </div>
+
               <div class="endgame-stats">
                 <div class="endgame-stat">
                   <span class="endgame-stat__label">FINAL SCORE</span>
@@ -447,7 +668,10 @@
           <!-- Level 2 Introduction Screen -->
           <div id="level-intro-overlay" class="endgame-overlay" role="dialog" aria-labelledby="level-intro-title" hidden>
             <div class="endgame-card endgame-card--intro">
-              <span class="endgame-badge endgame-badge--intro" id="level-intro-badge">LEVEL 2 BRIEFING</span>
+              <div class="endgame-intro-badges">
+                <span class="endgame-badge endgame-badge--intro" id="level-intro-badge">LEVEL 2 BRIEFING</span>
+                <span class="diff-pill diff-pill--easy" id="level-intro-difficulty">DIFFICULTY: EASY</span>
+              </div>
               <h2 class="endgame-title" id="level-intro-title">SECTOR B: RESEARCH &amp; OPS WING</h2>
               <p class="endgame-reason" id="level-intro-desc">
                 Multi-loop research wing with 6 occupants, blocked south-west passage, and competing Corridor Surge + Room Outbreak hazard patterns.

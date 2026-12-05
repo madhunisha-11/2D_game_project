@@ -89,16 +89,23 @@
       this.level = null;
       this.config = null;
       this.spreadTimer = 0;
+      this.patternShiftTimer = 0;
+      this.patternShiftCount = 0;
       this.animTime = 0;
       this.gridDirty = false;
+      this.dynamicZones = [];
+      this.lastDynamicEvent = null;
     }
 
     resetForLevel(level) {
       this.level = level;
       this.cells.clear();
       this.spreadTimer = 0;
+      this.patternShiftTimer = 0;
+      this.patternShiftCount = 0;
       this.animTime = 0;
       this.gridDirty = false;
+      this.lastDynamicEvent = null;
 
       const defaults = {
         spreadInterval: 2.8,
@@ -106,10 +113,32 @@
         smokeBlockThreshold: 0.48,
         smokeToFireTime: 5.8,
         spreadPerStep: 1,
+        patternShiftInterval: 0,
+        dynamicDangerZones: [],
         seeds: []
       };
 
       this.config = Object.assign({}, defaults, level && level.hazardConfig ? level.hazardConfig : {});
+
+      this.dynamicZones = Array.isArray(this.config.dynamicDangerZones)
+        ? this.config.dynamicDangerZones.map((z) => ({
+            id: z.id,
+            x: z.x,
+            y: z.y,
+            w: z.w,
+            h: z.h,
+            cx: z.x + z.w / 2,
+            cy: z.y + z.h / 2,
+            label: z.label || "FLASHPOINT",
+            cycle: z.cycle && z.cycle > 0 ? z.cycle : 24,
+            warnDuration: typeof z.warnDuration === "number" ? z.warnDuration : 2.5,
+            activeStart: typeof z.activeStart === "number" ? z.activeStart : 4,
+            activeEnd: typeof z.activeEnd === "number" ? z.activeEnd : 14,
+            state: "DORMANT",
+            secondsUntilChange: typeof z.activeStart === "number" ? z.activeStart : 4
+          }))
+        : [];
+      this.evaluateDynamicZones(true);
 
       this.config.seeds.forEach((seed) => {
         const col = clamp(Math.floor(seed.x / this.cellSize), 0, this.cols - 1);
@@ -121,6 +150,52 @@
       });
 
       this.gridDirty = true;
+    }
+
+    evaluateDynamicZones(isInitial) {
+      if (!this.dynamicZones || this.dynamicZones.length === 0) {
+        return false;
+      }
+      let impassableChanged = false;
+      const tNow = this.animTime;
+
+      this.dynamicZones.forEach((z) => {
+        const t = tNow % z.cycle;
+        const wasActive = z.state === "ACTIVE";
+        const isActive = z.activeStart <= z.activeEnd
+          ? (t >= z.activeStart && t < z.activeEnd)
+          : (t >= z.activeStart || t < z.activeEnd);
+
+        let nextState = "DORMANT";
+        let until = 0;
+
+        if (isActive) {
+          nextState = "ACTIVE";
+          until = t < z.activeEnd ? (z.activeEnd - t) : (z.cycle - t + z.activeEnd);
+        } else {
+          const untilStart = t < z.activeStart ? (z.activeStart - t) : (z.cycle - t + z.activeStart);
+          until = untilStart;
+          if (untilStart <= z.warnDuration) {
+            nextState = "WARNING";
+          }
+        }
+
+        z.state = nextState;
+        z.secondsUntilChange = until;
+
+        if (!isInitial && wasActive !== (nextState === "ACTIVE")) {
+          impassableChanged = true;
+          this.lastDynamicEvent = nextState === "ACTIVE" ? "ZONE_ACTIVE" : "ZONE_VENTED";
+        }
+      });
+
+      return impassableChanged;
+    }
+
+    consumeDynamicEvent() {
+      const ev = this.lastDynamicEvent;
+      this.lastDynamicEvent = null;
+      return ev;
     }
 
     setPatternOverride(patternName) {
@@ -230,6 +305,27 @@
       this.animTime += dt;
       let changedImpassable = this.gridDirty;
       this.gridDirty = false;
+
+      if (this.evaluateDynamicZones(false)) {
+        changedImpassable = true;
+      }
+
+      if (this.config.patternShiftInterval && this.config.patternShiftInterval > 0) {
+        this.patternShiftTimer += dt;
+        if (this.patternShiftTimer >= this.config.patternShiftInterval) {
+          this.patternShiftTimer -= this.config.patternShiftInterval;
+          this.patternShiftCount++;
+          this.cells.forEach((cell) => {
+            cell.pattern =
+              cell.pattern === HAZARD_PATTERNS.CORRIDOR
+                ? HAZARD_PATTERNS.RADIAL
+                : HAZARD_PATTERNS.CORRIDOR;
+          });
+          if (!this.lastDynamicEvent) {
+            this.lastDynamicEvent = "PATTERN_SHIFT";
+          }
+        }
+      }
 
       // 1. Dynamically update each active smoke/fire cell state
       this.cells.forEach((cell) => {
@@ -380,7 +476,18 @@
           rects.push(cell);
         }
       });
+      if (this.dynamicZones && this.dynamicZones.length > 0) {
+        this.dynamicZones.forEach((z) => {
+          if (z.state === "ACTIVE") {
+            rects.push(z);
+          }
+        });
+      }
       return rects;
+    }
+
+    getDynamicZones() {
+      return this.dynamicZones ? this.dynamicZones.slice() : [];
     }
 
     isPointDangerous(x, y, radius) {
@@ -393,6 +500,17 @@
           return true;
         }
       }
+      if (this.dynamicZones && this.dynamicZones.length > 0) {
+        for (let i = 0; i < this.dynamicZones.length; i++) {
+          const z = this.dynamicZones[i];
+          if (z.state !== "ACTIVE") {
+            continue;
+          }
+          if (r > 0 ? circleIntersectsRect(x, y, r, z) : pointInRect(x, y, z)) {
+            return true;
+          }
+        }
+      }
       return false;
     }
 
@@ -400,6 +518,7 @@
       let fireCount = 0;
       let smokeCount = 0;
       let blockedCells = 0;
+      let dynamicActiveCount = 0;
 
       this.cells.forEach((cell) => {
         if (cell.type === HAZARD_TYPES.FIRE) {
@@ -412,7 +531,17 @@
         }
       });
 
-      const total = this.cells.size;
+      if (this.dynamicZones && this.dynamicZones.length > 0) {
+        this.dynamicZones.forEach((z) => {
+          if (z.state === "ACTIVE") {
+            dynamicActiveCount++;
+            fireCount++;
+            blockedCells++;
+          }
+        });
+      }
+
+      const total = this.cells.size + dynamicActiveCount;
       let severity = "LOW";
       if (total >= 24 || fireCount >= 12) {
         severity = "HIGH";
@@ -420,7 +549,73 @@
         severity = "MODERATE";
       }
 
-      return { total, fireCount, smokeCount, blockedCells, severity };
+      return { total, fireCount, smokeCount, blockedCells, dynamicActiveCount, severity };
+    }
+
+    renderDynamicZones(ctx, t) {
+      if (!this.dynamicZones || this.dynamicZones.length === 0) {
+        return;
+      }
+
+      this.dynamicZones.forEach((z) => {
+        ctx.save();
+        if (z.state === "ACTIVE") {
+          const pulse = 0.5 + 0.35 * Math.sin(t * 7.5);
+          ctx.globalAlpha = 0.34;
+          ctx.fillStyle = "#e63946";
+          ctx.fillRect(z.x, z.y, z.w, z.h);
+
+          ctx.globalAlpha = 0.65 + 0.25 * pulse;
+          ctx.strokeStyle = "#f97316";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(z.x + 1, z.y + 1, z.w - 2, z.h - 2);
+
+          // Flame glow core
+          ctx.globalAlpha = 0.72;
+          ctx.fillStyle = "#ef4444";
+          ctx.beginPath();
+          ctx.arc(z.cx, z.cy, Math.min(z.w, z.h) * 0.28 + pulse * 3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#fde047";
+          ctx.beginPath();
+          ctx.arc(z.cx, z.cy, Math.min(z.w, z.h) * 0.13, 0, Math.PI * 2);
+          ctx.fill();
+
+          const lbl = `${z.label} ${Math.ceil(z.secondsUntilChange)}s`;
+          ctx.globalAlpha = 0.95;
+          ctx.font = "700 8px Consolas, monospace";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = "#fef08a";
+          ctx.fillText(lbl, z.cx, z.y + 9);
+        } else if (z.state === "WARNING") {
+          const blink = 0.4 + 0.55 * (0.5 + 0.5 * Math.sin(t * 10));
+          ctx.globalAlpha = 0.16 * blink;
+          ctx.fillStyle = "#f59e0b";
+          ctx.fillRect(z.x, z.y, z.w, z.h);
+
+          ctx.globalAlpha = 0.55 + 0.4 * blink;
+          ctx.setLineDash([5, 4]);
+          ctx.strokeStyle = "#fbbf24";
+          ctx.lineWidth = 1.8;
+          ctx.strokeRect(z.x + 1, z.y + 1, z.w - 2, z.h - 2);
+          ctx.setLineDash([]);
+
+          ctx.font = "700 8px Consolas, monospace";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = "#fde68a";
+          ctx.fillText(`SHIFT ${Math.ceil(z.secondsUntilChange)}s`, z.cx, z.cy);
+        } else {
+          ctx.globalAlpha = 0.35;
+          ctx.setLineDash([4, 6]);
+          ctx.strokeStyle = "rgba(245, 158, 11, 0.45)";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(z.x + 2, z.y + 2, z.w - 4, z.h - 4);
+          ctx.setLineDash([]);
+        }
+        ctx.restore();
+      });
     }
 
     /**
@@ -428,12 +623,17 @@
      * and rising ember sparks while keeping 60fps Canvas performance smooth.
      */
     render(ctx) {
-      if (this.cells.size === 0) {
+      const hasDynamic = this.dynamicZones && this.dynamicZones.length > 0;
+      if (this.cells.size === 0 && !hasDynamic) {
         return;
       }
 
       const t = this.animTime;
       ctx.save();
+
+      if (hasDynamic) {
+        this.renderDynamicZones(ctx, t);
+      }
 
       // Pass 1: Danger zone floor overlays & multi-puff drifting smoke clouds
       this.cells.forEach((cell) => {

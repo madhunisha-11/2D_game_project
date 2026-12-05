@@ -101,14 +101,18 @@
     return true;
   }
 
-  function getLevelObstacles(level, hazardSystem) {
+  function getLevelObstacles(level, hazardSystem, levelManager) {
     const walls = Array.isArray(level.walls) ? level.walls : [];
     const blocked = Array.isArray(level.blockedAreas) ? level.blockedAreas : [];
+    const tempBlocked =
+      levelManager && typeof levelManager.getActiveTemporaryBlocks === "function"
+        ? levelManager.getActiveTemporaryBlocks(level)
+        : [];
     const hazards =
       hazardSystem && typeof hazardSystem.getImpassableRects === "function"
         ? hazardSystem.getImpassableRects()
         : [];
-    return walls.concat(blocked, hazards);
+    return walls.concat(blocked, tempBlocked, hazards);
   }
 
   /**
@@ -119,6 +123,7 @@
       this.logicalWidth = logicalWidth || 960;
       this.logicalHeight = logicalHeight || 540;
       this.cellSize = cellSize || GRID_CELL_SIZE;
+      this.levelManager = null;
       this.cols = Math.floor(this.logicalWidth / this.cellSize);
       this.rows = Math.floor(this.logicalHeight / this.cellSize);
       const total = this.cols * this.rows;
@@ -128,6 +133,10 @@
       this._closed = new Uint8Array(total);
       this._inOpen = new Uint8Array(total);
       this._openList = [];
+    }
+
+    setLevelManager(levelManager) {
+      this.levelManager = levelManager || null;
     }
 
     cellToWorld(col, row) {
@@ -145,7 +154,7 @@
     }
 
     buildGrid(level, hazardSystem) {
-      const obstacles = getLevelObstacles(level, hazardSystem);
+      const obstacles = getLevelObstacles(level, hazardSystem, this.levelManager);
       const exits = Array.isArray(level.exits) ? level.exits : [];
       const b = level.bounds || { x: 40, y: 40, w: 880, h: 460 };
       const grid = new Array(this.rows);
@@ -183,7 +192,7 @@
       if (!level) {
         return true;
       }
-      const obstacles = precomputedObstacles || getLevelObstacles(level, hazardSystem);
+      const obstacles = precomputedObstacles || getLevelObstacles(level, hazardSystem, this.levelManager);
       const dist = Math.hypot(bx - ax, by - ay);
       const steps = Math.max(2, Math.ceil(dist / 6));
       for (let i = 1; i <= steps; i++) {
@@ -234,7 +243,7 @@
     }
 
     hasLineOfSight(ax, ay, bx, by, level, hazardSystem, precomputedObstacles) {
-      const obstacles = precomputedObstacles || getLevelObstacles(level, hazardSystem);
+      const obstacles = precomputedObstacles || getLevelObstacles(level, hazardSystem, this.levelManager);
       const dist = Math.hypot(bx - ax, by - ay);
       if (dist <= 4) {
         return true;
@@ -260,7 +269,7 @@
         return rawPoints;
       }
 
-      const obstacles = precomputedObstacles || getLevelObstacles(level, hazardSystem);
+      const obstacles = precomputedObstacles || getLevelObstacles(level, hazardSystem, this.levelManager);
       const smoothed = [rawPoints[0]];
       let anchorIdx = 0;
 
@@ -318,7 +327,7 @@
         return null;
       }
 
-      const cachedObstacles = getLevelObstacles(level, hazardSystem);
+      const cachedObstacles = getLevelObstacles(level, hazardSystem, this.levelManager);
 
       if (startCell.col === goalCell.col && startCell.row === goalCell.row) {
         if (this.hasCenterClearance(startX, startY, goalX, goalY, level, hazardSystem, cachedObstacles)) {
@@ -759,6 +768,7 @@
       this.levelManager = levelManager || null;
       this.hazardSystem = hazardSystem || null;
       this.pathfinder = new Pathfinder(960, 540, GRID_CELL_SIZE);
+      this.pathfinder.setLevelManager(this.levelManager);
       this.units = [];
       this.selectAllMode = false;
       this.navGrid = null;
@@ -915,7 +925,7 @@
       if (this.levelManager && typeof this.levelManager.isPointBlocked === "function") {
         return this.levelManager.isPointBlocked(level, x, y);
       }
-      const obstacles = getLevelObstacles(level, this.hazardSystem);
+      const obstacles = getLevelObstacles(level, this.hazardSystem, this.levelManager);
       return obstacles.some((obs) => pointInRect(x, y, obs));
     }
 
@@ -1303,12 +1313,16 @@
      */
     update(dt, level, logicalSize, callbacks) {
       const active = this.getActiveUnits();
-      const staticObstacles = getLevelObstacles(level);
+      const staticObstacles = getLevelObstacles(level, null, null);
+      const tempObstacles =
+        this.levelManager && typeof this.levelManager.getActiveTemporaryBlocks === "function"
+          ? this.levelManager.getActiveTemporaryBlocks(level)
+          : [];
       const hazardObstacles =
         this.hazardSystem && typeof this.hazardSystem.getImpassableRects === "function"
           ? this.hazardSystem.getImpassableRects()
           : [];
-      const obstacles = staticObstacles.concat(hazardObstacles);
+      const obstacles = staticObstacles.concat(tempObstacles, hazardObstacles);
       const exits = level.exits || [];
       const onExit = callbacks && typeof callbacks.onUnitExited === "function"
         ? callbacks.onUnitExited

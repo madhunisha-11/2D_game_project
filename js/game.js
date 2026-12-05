@@ -66,6 +66,8 @@
       this.score = 0;
       this.timeLimit = 90;
       this.timeRemaining = 90;
+      this.elapsedTime = 0;
+      this.lastTempBlockKey = "";
       this.hazardWarningText = "";
       this.hazardWarningTimer = 0;
       this.lastHazardSeverity = "LOW";
@@ -276,6 +278,9 @@
           audioStats: this.audioSystem ? this.audioSystem.getStats() : null,
           progress: typeof this.levelManager.getProgress === "function"
             ? this.levelManager.getProgress()
+            : null,
+          campaignSummary: typeof this.levelManager.getCampaignSummary === "function"
+            ? this.levelManager.getCampaignSummary()
             : null
         });
       }
@@ -290,6 +295,14 @@
       this.score = 0;
       this.timeLimit = typeof level.timeLimit === "number" ? level.timeLimit : 90;
       this.timeRemaining = this.timeLimit;
+      this.elapsedTime = 0;
+      if (typeof this.levelManager.setElapsedTime === "function") {
+        this.levelManager.setElapsedTime(0);
+      }
+      this.lastTempBlockKey =
+        typeof this.levelManager.getActiveTemporaryBlocks === "function"
+          ? this.levelManager.getActiveTemporaryBlocks(level, 0).map((r) => r.id).join("|")
+          : "";
       this.hazardWarningText = "";
       this.hazardWarningTimer = 0;
       this.lastHazardSeverity = "LOW";
@@ -584,13 +597,50 @@
       const prevDisplaySecond = this.getDisplaySeconds(this.timeRemaining);
       let evacuatedThisFrame = false;
       let hazardsChanged = false;
+      let tempBlocksChanged = false;
 
-      // Countdown timer update
+      // Countdown timer & elapsed mission time update
+      this.elapsedTime += dt;
+      if (typeof this.levelManager.setElapsedTime === "function") {
+        this.levelManager.setElapsedTime(this.elapsedTime);
+      }
       this.timeRemaining = Math.max(0, this.timeRemaining - dt);
       const timerSecondChanged = this.getDisplaySeconds(this.timeRemaining) !== prevDisplaySecond;
 
+      if (typeof this.levelManager.getActiveTemporaryBlocks === "function") {
+        const currTempKey = this.levelManager
+          .getActiveTemporaryBlocks(level, this.elapsedTime)
+          .map((r) => r.id)
+          .join("|");
+        if (currTempKey !== this.lastTempBlockKey) {
+          this.lastTempBlockKey = currTempKey;
+          tempBlocksChanged = true;
+          this.setHazardWarning("TEMP ROUTE SHUTTERS SHIFTED", 2.4);
+          if (this.audioSystem) {
+            this.audioSystem.playHazardWarning("spread");
+          }
+        }
+      }
+
       if (this.hazardSystem) {
         hazardsChanged = this.hazardSystem.update(dt);
+        const dynEvent =
+          typeof this.hazardSystem.consumeDynamicEvent === "function"
+            ? this.hazardSystem.consumeDynamicEvent()
+            : null;
+        if (dynEvent === "ZONE_ACTIVE") {
+          this.setHazardWarning("DANGER POCKET IGNITED — REROUTE", 2.5);
+          if (this.audioSystem) {
+            this.audioSystem.playHazardWarning("spread");
+          }
+        } else if (dynEvent === "ZONE_VENTED") {
+          this.setHazardWarning("DANGER POCKET VENTED — PATH CLEAR", 2.2);
+        } else if (dynEvent === "PATTERN_SHIFT") {
+          this.setHazardWarning("HAZARD SPREAD PATTERN SHIFTED", 2.4);
+          if (this.audioSystem) {
+            this.audioSystem.playHazardWarning("spread");
+          }
+        }
         if (hazardsChanged) {
           const hzStats = this.hazardSystem.getStats();
           if (hzStats.severity !== this.lastHazardSeverity) {
@@ -599,22 +649,25 @@
               this.audioSystem.playHazardWarning("spread");
             }
           }
-          this.playerManager.rerouteForHazards(level, {
-            onRouteBlocked: (unit) => {
-              this.setHazardWarning(`${unit.label} ROUTE BLOCKED`, 2.4);
-              if (this.audioSystem) {
-                this.audioSystem.playHazardWarning("route_blocked");
-              }
-              this.blockedNotices.push({
-                x: unit.x,
-                y: unit.y - 18,
-                label: "ROUTE BLOCKED",
-                life: 0.95,
-                maxLife: 0.95
-              });
-            }
-          });
         }
+      }
+
+      if (hazardsChanged || tempBlocksChanged) {
+        this.playerManager.rerouteForHazards(level, {
+          onRouteBlocked: (unit) => {
+            this.setHazardWarning(`${unit.label} ROUTE BLOCKED`, 2.4);
+            if (this.audioSystem) {
+              this.audioSystem.playHazardWarning("route_blocked");
+            }
+            this.blockedNotices.push({
+              x: unit.x,
+              y: unit.y - 18,
+              label: "ROUTE BLOCKED",
+              life: 0.95,
+              maxLife: 0.95
+            });
+          }
+        });
       }
 
       this.playerManager.update(dt, level, this.logicalSize, {
@@ -667,7 +720,7 @@
         return;
       }
 
-      if (hazardsChanged && typeof this.playerManager.checkEvacuationPossible === "function") {
+      if ((hazardsChanged || tempBlocksChanged) && typeof this.playerManager.checkEvacuationPossible === "function") {
         const feasibility = this.playerManager.checkEvacuationPossible(level);
         if (!feasibility.possible) {
           this.setHazardWarning("EVACUATION IMPOSSIBLE — TRAPPED", 2.5);
@@ -681,6 +734,7 @@
       if (
         evacuatedThisFrame ||
         hazardsChanged ||
+        tempBlocksChanged ||
         timerSecondChanged ||
         this.playerManager.getSelectedUnits().length !== prevSelectedCount
       ) {
@@ -708,6 +762,11 @@
         pulsePhase: this.pulsePhase,
         highlightedExitIds
       });
+
+      // 1b. Temporary blocked corridor shutters (if any)
+      if (typeof this.levelManager.drawTemporaryBlockedRoutes === "function") {
+        this.levelManager.drawTemporaryBlockedRoutes(this.ctx, level, this.elapsedTime, this.pulsePhase);
+      }
 
       // 2. Spreading smoke and fire hazards
       if (this.hazardSystem) {

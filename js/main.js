@@ -39,6 +39,7 @@
     const selectedLevelNameEl = document.getElementById("selected-level-name");
     const landingStateBadge = document.getElementById("landing-state-badge");
     const hudLevelBadge = document.getElementById("hud-level-badge");
+    const hudDifficultyPill = document.getElementById("hud-difficulty-pill");
     const hudLevelTitle = document.getElementById("hud-level-title");
     const hudStateBadge = document.getElementById("hud-state-badge");
     const hudSelectedBadge = document.getElementById("hud-selected-badge");
@@ -59,6 +60,8 @@
     const endgameBadge = document.getElementById("endgame-badge");
     const endgameTitle = document.getElementById("endgame-title");
     const endgameReason = document.getElementById("endgame-reason");
+    const endgameCampaignBanner = document.getElementById("endgame-campaign-banner");
+    const endgameCampaignScore = document.getElementById("endgame-campaign-score");
     const endgameFinalScore = document.getElementById("endgame-final-score");
     const endgameFinalEvac = document.getElementById("endgame-final-evac");
     const endgameFinalTime = document.getElementById("endgame-final-time");
@@ -69,6 +72,7 @@
 
     const levelIntroOverlay = document.getElementById("level-intro-overlay");
     const levelIntroBadge = document.getElementById("level-intro-badge");
+    const levelIntroDifficulty = document.getElementById("level-intro-difficulty");
     const levelIntroTitle = document.getElementById("level-intro-title");
     const levelIntroDesc = document.getElementById("level-intro-desc");
     const levelIntroPeople = document.getElementById("level-intro-people");
@@ -211,6 +215,25 @@
       });
     }
 
+    function applyDifficultyBadge(el, difficulty, includePrefix) {
+      if (!el || !difficulty) {
+        return;
+      }
+      const norm = String(difficulty).toLowerCase();
+      el.classList.remove("diff-pill--easy", "diff-pill--medium", "diff-pill--hard", "diff-pill--very-hard");
+      if (norm === "very hard") {
+        el.classList.add("diff-pill--very-hard");
+      } else if (norm === "hard") {
+        el.classList.add("diff-pill--hard");
+      } else if (norm === "medium") {
+        el.classList.add("diff-pill--medium");
+      } else {
+        el.classList.add("diff-pill--easy");
+      }
+      const upper = String(difficulty).toUpperCase();
+      el.textContent = includePrefix ? `DIFFICULTY: ${upper}` : upper;
+    }
+
     function updateLevelSelectionUI(level) {
       levelCards.forEach((card) => {
         const cardLevelId = Number(card.getAttribute("data-level-id"));
@@ -227,6 +250,9 @@
       }
       if (level && hudLevelBadge) {
         hudLevelBadge.textContent = level.code;
+      }
+      if (level && hudDifficultyPill) {
+        applyDifficultyBadge(hudDifficultyPill, level.difficulty, false);
       }
       if (level && hudLevelTitle) {
         hudLevelTitle.textContent = level.name.toUpperCase();
@@ -257,6 +283,9 @@
       }
       if (hudLevelBadge && currentLevel) {
         hudLevelBadge.textContent = currentLevel.code;
+      }
+      if (hudDifficultyPill && currentLevel) {
+        applyDifficultyBadge(hudDifficultyPill, currentLevel.difficulty, false);
       }
       if (hudLevelTitle && currentLevel) {
         hudLevelTitle.textContent = currentLevel.name.toUpperCase();
@@ -330,6 +359,9 @@
     function syncHudControls(info) {
       if (hudLevelBadge && info.level) {
         hudLevelBadge.textContent = info.level.code;
+      }
+      if (hudDifficultyPill && info.level) {
+        applyDifficultyBadge(hudDifficultyPill, info.level.difficulty, false);
       }
       if (hudLevelTitle && info.level) {
         hudLevelTitle.textContent = info.level.name.toUpperCase();
@@ -431,6 +463,9 @@
       if (levelIntroBadge) {
         levelIntroBadge.textContent = `${info.level.code} BRIEFING`;
       }
+      if (levelIntroDifficulty) {
+        applyDifficultyBadge(levelIntroDifficulty, info.level.difficulty, true);
+      }
       if (levelIntroTitle) {
         levelIntroTitle.textContent = info.level.name.toUpperCase();
       }
@@ -444,10 +479,17 @@
         levelIntroTime.textContent = info.formattedTime || "01:10";
       }
       if (levelIntroHazards) {
-        const patterns = new Set(
-          ((info.level.hazardConfig && info.level.hazardConfig.seeds) || []).map((s) => s.pattern || "radial")
-        );
-        levelIntroHazards.textContent = `${Math.max(1, patterns.size)} PATTERNS`;
+        if (info.level.hazardBadgeLabel) {
+          levelIntroHazards.textContent = info.level.hazardBadgeLabel;
+        } else {
+          const patterns = new Set(
+            ((info.level.hazardConfig && info.level.hazardConfig.seeds) || []).map((s) => s.pattern || "radial")
+          );
+          levelIntroHazards.textContent = `${Math.max(1, patterns.size)} PATTERNS`;
+        }
+      }
+      if (levelIntroStartBtn) {
+        levelIntroStartBtn.textContent = `START ${info.level.code}`;
       }
     }
 
@@ -483,15 +525,24 @@
         return;
       }
 
+      const allLevels = levelManager.getAllLevels();
+      const totalLevels = allLevels.length;
+      const currentId = info.level ? info.level.id : 1;
+      const nextId = currentId + 1;
+      const isFinalCampaignVictory = isVictory && currentId === totalLevels;
+
       endgameOverlay.hidden = false;
       if (endgameCard) {
         endgameCard.classList.toggle("endgame-card--victory", isVictory);
+        endgameCard.classList.toggle("endgame-card--grand-victory", isFinalCampaignVictory);
         endgameCard.classList.toggle("endgame-card--gameover", isGameOver);
       }
 
       if (endgameBadge) {
         endgameBadge.textContent = isVictory
-          ? info.level && info.level.isTutorial
+          ? isFinalCampaignVictory
+            ? `FINAL EMERGENCY CLEARED \u2022 ${totalLevels} / ${totalLevels}`
+            : info.level && info.level.isTutorial
             ? "TUTORIAL COMPLETE"
             : "VICTORY"
           : "GAME OVER";
@@ -499,7 +550,9 @@
 
       if (endgameTitle) {
         endgameTitle.textContent = isVictory
-          ? info.level && info.level.isTutorial
+          ? isFinalCampaignVictory
+            ? "ALL SECTORS EVACUATED — MISSION COMPLETE"
+            : info.level && info.level.isTutorial
             ? "FIRST EVACUATION COMPLETE"
             : "EVACUATION SUCCESSFUL"
           : "EVACUATION FAILED";
@@ -507,10 +560,15 @@
 
       if (endgameReason) {
         if (isVictory) {
-          endgameReason.textContent =
-            info.level && info.level.isTutorial
-              ? `All ${info.stats.total} occupants safely evacuated! You are ready for Sector B (Level 2).`
-              : `All ${info.stats.total} occupants safely evacuated from ${info.level.name}.`;
+          if (isFinalCampaignVictory) {
+            endgameReason.textContent = `Outstanding command! All ${info.stats.total} occupants escaped Sector E under extreme hazard conditions. All ${totalLevels} Building Evacuation sectors cleared!`;
+          } else if (info.level && info.level.isTutorial) {
+            endgameReason.textContent = `All ${info.stats.total} occupants safely evacuated! You are ready for Sector B (Level 2).`;
+          } else if (nextId <= totalLevels) {
+            endgameReason.textContent = `All ${info.stats.total} occupants safely evacuated from ${info.level.name}. Level ${nextId} is now unlocked!`;
+          } else {
+            endgameReason.textContent = `All ${info.stats.total} occupants safely evacuated from ${info.level.name}.`;
+          }
         } else if (info.endReason === "HAZARD_BLOCKED") {
           const trapped =
             info.endDetails && info.endDetails.trappedUnit
@@ -519,6 +577,14 @@
           endgameReason.textContent = `Spreading hazards blocked all safe evacuation routes${trapped}.`;
         } else {
           endgameReason.textContent = "Countdown timer reached 00:00 before all occupants exited.";
+        }
+      }
+
+      if (endgameCampaignBanner) {
+        endgameCampaignBanner.hidden = !isFinalCampaignVictory;
+        if (isFinalCampaignVictory && endgameCampaignScore) {
+          const summary = info.campaignSummary || levelManager.getCampaignSummary();
+          endgameCampaignScore.textContent = String(summary.totalBestScore || info.score || 0);
         }
       }
 
@@ -531,13 +597,19 @@
       if (endgameFinalTime) {
         endgameFinalTime.textContent = info.formattedTime || "00:00";
       }
+      if (endgameRestartBtn) {
+        endgameRestartBtn.textContent = isFinalCampaignVictory ? "REPLAY LEVEL 5" : "RESTART";
+      }
       if (endgameNextBtn) {
         const hasNext =
           isVictory &&
           info.level &&
-          info.level.id === 1 &&
-          levelManager.isLevelUnlocked(2);
+          nextId <= totalLevels &&
+          levelManager.isLevelUnlocked(nextId);
         endgameNextBtn.hidden = !hasNext;
+        if (hasNext) {
+          endgameNextBtn.textContent = `NEXT LEVEL: LEVEL ${nextId}`;
+        }
       }
       syncProgressionUI();
     }
@@ -560,7 +632,8 @@
       playBtn.addEventListener("click", function () {
         clearLockMessages();
         if (!game.enterCanvasEnvironment()) {
-          showLockMessage(landingLockNotice, "Selected sector is locked. Complete Level 1 first.");
+          const currId = levelManager.getCurrentLevel().id;
+          showLockMessage(landingLockNotice, `Selected sector is locked. Complete Level ${Math.max(1, currId - 1)} first.`);
         }
       });
     }
@@ -584,7 +657,7 @@
         levelManager.resetProgress();
         const fallbackLevel = game.selectLevel(1);
         updateLevelSelectionUI(fallbackLevel);
-        showLockMessage(levelSelectNotice, "Progress reset — Level 2 is locked until Level 1 is completed.");
+        showLockMessage(levelSelectNotice, "Progress reset — Levels 2–5 are locked until each prior level is completed.");
       });
     }
 
