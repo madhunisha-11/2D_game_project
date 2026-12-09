@@ -551,7 +551,7 @@
       if (endgameTitle) {
         endgameTitle.textContent = isVictory
           ? isFinalCampaignVictory
-            ? "Congratulations! All Level Completed!"
+            ? "Congratulations! You Completed All 5 Levels!"
             : info.level && info.level.isTutorial
             ? "FIRST EVACUATION COMPLETE"
             : "EVACUATION SUCCESSFUL"
@@ -598,7 +598,7 @@
         endgameFinalTime.textContent = info.formattedTime || "00:00";
       }
       if (endgameRestartBtn) {
-        endgameRestartBtn.textContent = isFinalCampaignVictory ? "PLAY AGAIN" : "RESTART";
+        endgameRestartBtn.textContent = (isGameOver || isFinalCampaignVictory) ? "PLAY AGAIN" : "RESTART";
       }
       if (endgameNextBtn) {
         const hasNext =
@@ -734,6 +734,14 @@
 
     if (endgameRestartBtn) {
       endgameRestartBtn.addEventListener("click", function () {
+        const currentLvl = levelManager.getCurrentLevel();
+        const totalLevels = levelManager.getAllLevels().length;
+        if (game.getState() === NS.GAME_STATES.COMPLETE && currentLvl && currentLvl.id === totalLevels) {
+          const level1 = game.selectLevel(1);
+          updateLevelSelectionUI(level1);
+          game.enterCanvasEnvironment(1);
+          return;
+        }
         game.resetCurrentLevel();
       });
     }
