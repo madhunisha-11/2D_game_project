@@ -35,6 +35,7 @@
     const selectAllBtn = document.getElementById("select-all-btn");
     const nearestExitBtn = document.getElementById("nearest-exit-btn");
     const resetLevelBtn = document.getElementById("reset-level-btn");
+    const reloadLevelBtn = document.getElementById("reload-level-btn");
 
     const selectedLevelNameEl = document.getElementById("selected-level-name");
     const landingStateBadge = document.getElementById("landing-state-badge");
@@ -600,6 +601,9 @@
       if (endgameRestartBtn) {
         endgameRestartBtn.textContent = (isGameOver || isFinalCampaignVictory) ? "PLAY AGAIN" : "RESTART";
       }
+      if (endgameLevelsBtn) {
+        endgameLevelsBtn.hidden = isGameOver;
+      }
       if (endgameNextBtn) {
         const hasNext =
           isVictory &&
@@ -724,6 +728,12 @@
       });
     }
 
+    if (reloadLevelBtn) {
+      reloadLevelBtn.addEventListener("click", function () {
+        game.resetCurrentLevel();
+      });
+    }
+
     if (endgameNextBtn) {
       endgameNextBtn.addEventListener("click", function () {
         if (game.goToNextLevel()) {
@@ -737,6 +747,7 @@
         const currentLvl = levelManager.getCurrentLevel();
         const totalLevels = levelManager.getAllLevels().length;
         if (game.getState() === NS.GAME_STATES.COMPLETE && currentLvl && currentLvl.id === totalLevels) {
+          levelManager.resetProgress();
           const level1 = game.selectLevel(1);
           updateLevelSelectionUI(level1);
           game.enterCanvasEnvironment(1);
